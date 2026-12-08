@@ -7,7 +7,15 @@ submission.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+# ``streamlit run src/app.py`` places ``src/`` rather than the repository root
+# first on sys.path. Add the project root before package imports so the exact
+# grader-facing command documented in README/SETUP works from a clean shell.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
 
@@ -20,8 +28,6 @@ from src.ui import (
     render_performance,
     render_scanner,
 )
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 @st.cache_resource(show_spinner="Loading trained LinkLens models…")

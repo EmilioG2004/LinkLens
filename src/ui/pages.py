@@ -116,7 +116,7 @@ def render_scanner(st: Any, context: AppContext) -> None:
                     }
                     for item in comparison.predictions
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             for name, message in comparison.errors.items():
@@ -164,7 +164,7 @@ def render_batch(st: Any, context: AppContext) -> None:
     batch_rows = [row.as_dict() for row in result.rows]
     st.dataframe(
         batch_rows,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config=_non_clickable_url_columns(st, batch_rows),
     )
@@ -196,7 +196,7 @@ def render_performance(st: Any, catalog: ResultCatalog) -> None:
     if comparison:
         found = True
         st.subheader("Held-out model comparison")
-        st.dataframe(comparison, use_container_width=True, hide_index=True)
+        st.dataframe(comparison, width="stretch", hide_index=True)
         st.caption(
             "F1 balances phishing precision and recall; ROC-AUC and PR-AUC summarize "
             "ranking across thresholds. False negatives can leave users exposed, while "
@@ -211,14 +211,14 @@ def render_performance(st: Any, catalog: ResultCatalog) -> None:
         if rows:
             found = True
             st.subheader(title)
-            st.dataframe(rows, use_container_width=True, hide_index=True)
+            st.dataframe(rows, width="stretch", hide_index=True)
     figures = catalog.figures()
     if figures:
         found = True
         st.subheader("Saved evaluation figures")
         for path in figures:
             caption = path.stem.replace("_", " ").title()
-            st.image(str(path), caption=caption, use_container_width=True)
+            st.image(str(path), caption=caption, width="stretch")
     if not found:
         st.info(
             "No completed evaluation artifacts were found in `results/`. Run the "
@@ -255,7 +255,7 @@ def render_explainability(st: Any, context: AppContext, catalog: ResultCatalog) 
                             {"feature": key, "value": value}
                             for key, value in sorted(result.lexical_features.items())
                         ],
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                     )
                 if result.feature_contributions:
@@ -269,7 +269,7 @@ def render_explainability(st: Any, context: AppContext, catalog: ResultCatalog) 
                                 reverse=True,
                             )
                         ],
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                     )
                 else:
@@ -291,7 +291,7 @@ def render_explainability(st: Any, context: AppContext, catalog: ResultCatalog) 
                         }
                         for span in spans[:15]
                     ],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )
                 st.caption(
@@ -311,7 +311,7 @@ def render_explainability(st: Any, context: AppContext, catalog: ResultCatalog) 
     if errors:
         st.dataframe(
             errors,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             column_config=_non_clickable_url_columns(st, errors),
         )

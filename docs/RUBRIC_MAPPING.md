@@ -1,47 +1,67 @@
 # Evidence-Backed Rubric Mapping
 
-The course requirements are authoritative. This page never treats planned work as earned
-credit. Machine Learning selections are capped at 15 and category credit is capped at 73
-points. Each row maps a distinct contribution so the same work is not double-counted.
+The course handout is authoritative. Machine Learning selections are limited to **15**, category credit is capped at **73**, and one distinct contribution may support at most one selection. The table below contains exactly 15 strongest current candidates and does not double-count implementations. A conditional row must not be checked until its condition is met.
 
-## Provisional strongest 15 Machine Learning selections
+## Proposed 15 Machine Learning selections
 
-| # | Exact rubric item | Pts | Distinct contribution | Required evidence | Status |
-|---:|---|---:|---|---|---|
-| 1 | Implemented preprocessing pipeline addressing at least two substantive data quality challenges with documented evidence of impact | 7 | Duplicate/conflict removal and malformed URL handling | Cleaning audit plus controlled data-quality comparison | In progress |
-| 2 | Performed error analysis with visualization and discussion of failure cases | 7 | Failure-mode investigation | Saved FP/FN, URL-length and unusual-input analysis | Not started |
-| 3 | Compared multiple model architectures or approaches quantitatively with controlled experimental setup | 7 | Five-model held-out comparison | Shared split/config and comparison table | Not started |
-| 4 | Conducted ablation study systematically varying at least two independent design choices | 7 | Lexical-branch and encoder-order 2×2 study | Controlled ablation table/figure | Not started |
-| 5 | Interpretable model design or explainability analysis | 7 | Logistic coefficients and neural character occlusion | Explanation outputs and limitations | Not started |
-| 6 | Defined and trained a custom neural network architecture using PyTorch | 5 | Character CNN and fused hybrid network implementation | Source, shape tests, checkpoints, training record | In progress |
-| 7 | Conducted systematic hyperparameter tuning using validation data | 5 | At least three neural configurations | Config files and validation-only comparison | Not started |
-| 8 | Applied regularization techniques to prevent overfitting | 5 | Dropout, weight decay, and early stopping | Configuration, curves, selected checkpoint | In progress |
-| 9 | Applied feature engineering | 5 | URL-derived lexical vector and learned character embeddings | Extractor/tokenizer source and tests | In progress |
-| 10 | Completed project individually without a partner | 10 | Student authorship/coordination | Student confirmation and repository history | Confirmation required |
-| 11 | Implemented proper train/validation/test split with documented split ratios | 3 | Registrable-domain grouped partition | Split manifest and disjointness test | In progress |
-| 12 | Tracked and visualized training curves | 3 | Per-epoch train/validation history | Saved CSV/JSON and figure | Not started |
-| 13 | Used appropriate data loading with batching and shuffling | 3 | Custom Dataset and train-only shuffled DataLoader | Source and tests | In progress |
-| 14 | Created baseline model for comparison | 3 | Majority-class predictor | Held-out baseline result | In progress |
-| 15 | Used at least three distinct and appropriate evaluation metrics | 3 | Security-oriented metric suite | Machine-readable evaluation output | In progress |
+| # | Exact rubric item | Pts | Distinct contribution | Implementation evidence | Measured evidence | Status |
+|---:|---|---:|---|---|---|---|
+| 1 | Completed project individually without a partner | 10 | Human project organization | README/attribution currently say solo | Student statement and repository history | **Student confirmation required** |
+| 2 | Performed error analysis with visualization and discussion of failure cases, including analysis of why the model fails and what types of inputs are most challenging | 7 | FP/FN, URL-length, OOD probes, shift analysis | `src/experiments/analysis.py`, `plotting.py` | 2 FP/17 FN for recommended model; length/error/edge/shift CSV/JSON and figure; discussion in `docs/EXPERIMENTS.md` | **Verified fast run** |
+| 3 | Compared multiple model architectures or approaches quantitatively with controlled experimental setup | 7 | Five approaches on shared membership | `ExperimentRunner`, common evaluator | `model_comparison.csv`; 20k/5k/5k membership in metadata, zero domain overlap | **Verified fast run** |
+| 4 | Conducted ablation study systematically varying at least two independent design choices | 7 | CNN/mean-pool × lexical off/on | `_run_ablation`, four controlled variants | `ablation_results.csv`, `ablation_study.png`; analysis in `EXPERIMENTS.md` | **Verified fast run** |
+| 5 | Interpretable model design or explainability analysis conducted to understand model or prediction task | 7 | Signed standardized lexical contributions and behavioral/occlusion sensitivity | `feature_contributions`, `PredictionService.character_occlusion`, Explainability page | `lexical_feature_importance.csv`, error/edge analysis; trained service loads all models and returns valid scores | **Verified model analysis** |
+| 6 | Defined and trained a custom neural network architecture (substantially designed by you, not a pretrained model) using PyTorch or similar framework | 5 | Custom character CNN and hybrid fusion | `src/classifiers/neural.py`, shape/checkpoint tests | MPS-trained `character_cnn.pt`, `hybrid.pt`, histories, test rows | **Verified fast run** |
+| 7 | Conducted systematic hyperparameter tuning using validation data or cross-validation (evidence: comparison of at least three configurations with documented results) | 5 | Three hybrid configurations | `_run_tuning`, config definitions | Three validation rows; compact/high-LR selected by PR-AUC in `hyperparameter_tuning.csv` | **Verified fast run** |
+| 8 | Applied regularization techniques to prevent overfitting (at least two of: L1/L2 penalty, dropout, early stopping) | 5 | Dropout, AdamW weight decay, early stopping | neural configs and `ModelTrainer.fit` | Fast-run checkpoints/training histories record actual use | **Verified fast run** |
+| 9 | Applied feature engineering (created polynomial features, embeddings, or other derived features) | 5 | 20 direct URL-string features | `URLFeatureExtractor`, ordered feature tests | Feature names in metadata; coefficients in importance CSV | **Verified** |
+| 10 | Implemented proper train/validation/test split with documented split ratios | 3 | Offline registrable-domain group split | `DatasetSplitter`, disjointness/regression tests | Full summary: 70.064/14.923/15.013%, zero overlap | **Verified** |
+| 11 | Tracked and visualized training curves showing loss and/or metrics over time | 3 | Per-epoch train/validation loss and learning rate | `TrainingHistory`, `plot_training_curves` | Nonempty `training_history.json` and `training_curves.png` | **Verified fast run** |
+| 12 | Used appropriate data loading with batching and shuffling (PyTorch DataLoader or equivalent) | 3 | Custom Dataset; deterministic train shuffle only | `URLDataset`, `create_data_loader`, tests | Fast run used batch 256; metadata/history present | **Verified** |
+| 13 | Created baseline model for comparison (e.g., constant prediction, random, simple heuristic) | 3 | Training-prevalence majority baseline | `MajorityClassifier`, tests | Test accuracy 0.58, F1 0, PR-AUC 0.42 in comparison | **Verified fast run** |
+| 14 | Used at least three distinct and appropriate evaluation metrics for your task | 3 | Nine phishing-positive metrics | `compute_binary_metrics`, evaluator tests | Accuracy, precision, recall, F1, ROC-AUC, PR-AUC, FPR, FNR, confusion counts in `metrics.json` | **Verified fast run** |
+| 15 | Measured and reported inference time, throughput, or computational efficiency | 3 | Synchronized per-example scoring time | `ModelEvaluator`; CUDA/MPS synchronization | Latency column/figure; recommended model 0.0169 ms/example on recorded MPS run | **Verified fast run** |
 
-The provisional total exceeds 73, so the category cap—not unsupported extra claims—limits
-the score. If solo status is not confirmed, replace item 10 with the strongest verified
-alternate rather than assuming credit.
+This proposed set totals 76 points before the 73-point category cap. That does not produce more than 73 category credit. If solo status cannot be truthfully confirmed, remove item 1; never replace missing evidence with assumption.
 
-## Strong alternates (not simultaneously selected)
+## Why these do not double-count
 
-- Measured and reported inference time, throughput, or computational efficiency (3 pts).
-- Implemented comprehensive text preprocessing and tokenization pipeline (3 pts).
-- Documented a design decision between ML approaches using measured tradeoffs (3 pts).
-- Deployed model as a functional web application with UI (10 pts), **only after public or
-  otherwise course-acceptable deployment is actually verified**. Local execution alone is
-  documented as a smoke test, not mislabeled as hosted deployment.
+- Custom architecture is the implementation; controlled comparison is the shared held-out study; ablation is the factorial component-isolation experiment.
+- Feature engineering is constructing inputs; explainability is analyzing fitted model behavior.
+- Regularization is the training mechanism; tuning is the validation comparison among three configurations; curves are persisted epoch evidence.
+- Metrics are task quality measures; latency is a separate computational-efficiency measure.
+- The baseline is an experimental floor distinct from the five-model controlled comparison claim.
 
-## Following Directions and Cohesion
+## Strong alternates not simultaneously selected
 
-README ordering, setup instructions, dependency declaration, attribution, video outlines,
-and the self-assessment evidence list are tracked separately because they do not consume ML
-selection slots. The student must still record and link both required videos, complete the
-official self-assessment template and reflection, confirm contributions, and publish the
-repository before submission.
+- **Modular code design (3):** well supported by package boundaries/protocols but lower value than current measured choices.
+- **Implemented comprehensive text preprocessing and tokenization pipeline (3):** supported, but avoid describing the same tokenizer/feature work again if claiming feature engineering.
+- **Documented a design decision using measured tradeoffs (3):** TF-IDF is recommended from validation despite hybrid’s higher test PR-AUC; strong alternate after student explains the tradeoff.
+- **AI tool account in ATTRIBUTION.md (3):** substantive draft exists, but student first-person review/rework must be added.
+- **Data-quality pipeline with impact (7):** duplicate/conflict handling and allocator rework are substantial, but the rubric explicitly requests impact on **model performance**. Current evidence measures split balance, not a with/without model comparison, so this conservative mapping does not claim it.
+- **Deployed functional web app (10):** claim only after course-acceptable hosting is actually verified. A local launch is not labeled deployment.
+
+## Following Directions evidence
+
+| Requirement | Evidence/status |
+|---|---|
+| Official self-assessment, ≤15 ML selections | Draft aid exists; official Canvas template/reflection remain manual |
+| `SETUP.md` | End-to-end commands and profiles present; final clean reproduction pending |
+| `ATTRIBUTION.md` | AI/data/library disclosure present; student first-person section pending |
+| Accurate dependencies | `requirements.txt`; final clean-install check pending |
+| README section order | Title → What it Does → Quick Start → Video Links → Evaluation → Individual Contributions |
+| Evaluation section | Full preprocessing plus exact fast-run metrics/provenance |
+| Demo video | Script present; 3–5 minute recording/link pending |
+| Technical video | Script present; 5–10 minute recording/link pending |
+
+## Cohesion evidence
+
+- One research question connects leakage-resistant data, five classifiers, tuning, ablation, explanations, and the dashboard.
+- Metrics directly evaluate unseen-domain phishing classification.
+- Architecture and walkthrough trace problem → data controls → approaches → validation → held-out evaluation → application.
+- No pretrained, generative, vision, RL, or unrelated component was added solely for points.
+
+## Submission rule
+
+Copy only verified selections into the official template. Cite exact files plus CSV/JSON/figure evidence, and include quantitative impact wherever requested. This repository draft is not a substitute for the Canvas template or first-person reflection.
 
