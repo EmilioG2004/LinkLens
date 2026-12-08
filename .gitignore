@@ -10,8 +10,11 @@ htmlcov/
 .streamlit/secrets.toml
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/download_manifest.json
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/preprocessing_summary.json
+!data/processed/character_tokenizer.json
 models/checkpoints/*
 !models/checkpoints/.gitkeep
 *.log

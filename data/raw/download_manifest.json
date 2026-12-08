@@ -1,0 +1,12 @@
+{
+  "dataset": "PhiUSIIL Phishing URL Dataset",
+  "uci_dataset_id": 967,
+  "source_url": "https://archive.ics.uci.edu/static/public/967/phiusiil%2Bphishing%2Burl%2Bdataset.zip",
+  "downloaded_at_utc": "2026-12-08T22:03:19.193092+00:00",
+  "archive": "phiusiil_phishing_url_dataset.zip",
+  "archive_bytes": 15376007,
+  "sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+  "extracted_members": [
+    "PhiUSIIL_Phishing_URL_Dataset.csv"
+  ]
+}

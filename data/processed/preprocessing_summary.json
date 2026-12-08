@@ -1,0 +1,60 @@
+{
+  "cleaning": {
+    "conflicting_url_rows": 0,
+    "duplicate_rows_removed": 425,
+    "input_rows": 235795,
+    "invalid_label_rows": 0,
+    "invalid_url_rows": 0,
+    "missing_url_rows": 0,
+    "output_rows": 235370,
+    "source_legitimate_rows": 134850,
+    "source_phishing_rows": 100520
+  },
+  "label_mapping": {
+    "internal_0": "legitimate",
+    "internal_1": "phishing",
+    "source_0": "phishing",
+    "source_1": "legitimate"
+  },
+  "source_file": "data/raw/PhiUSIIL_Phishing_URL_Dataset.csv",
+  "split_config": {
+    "random_seed": 42,
+    "search_trials": 64,
+    "test_ratio": 0.15,
+    "train_ratio": 0.7,
+    "validation_ratio": 0.15
+  },
+  "splits": {
+    "domain_overlap": false,
+    "test": {
+      "domain_groups": 18241,
+      "legitimate_rows": 19490,
+      "phishing_rate": 0.46497199956077745,
+      "phishing_rows": 16938,
+      "ratio": 0.15476908696945235,
+      "rows": 36428
+    },
+    "total_rows": 235370,
+    "train": {
+      "domain_groups": 139027,
+      "legitimate_rows": 95870,
+      "phishing_rate": 0.41008159297045177,
+      "phishing_rows": 66644,
+      "ratio": 0.6904618260610953,
+      "rows": 162514
+    },
+    "validation": {
+      "domain_groups": 18241,
+      "legitimate_rows": 19490,
+      "phishing_rate": 0.46497199956077745,
+      "phishing_rows": 16938,
+      "ratio": 0.15476908696945235,
+      "rows": 36428
+    }
+  },
+  "tokenizer": {
+    "fit_partition": "train",
+    "max_length": 200,
+    "vocab_size": 73
+  }
+}
