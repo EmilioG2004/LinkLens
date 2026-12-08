@@ -39,6 +39,28 @@ def test_threshold_is_selected_from_validation_scores() -> None:
     assert selection.f1 == pytest.approx(1.0)
 
 
+def test_vectorized_threshold_matches_brute_force_tie_break() -> None:
+    labels = np.asarray([0, 1, 1, 0, 1, 0, 1, 0])
+    scores = np.asarray([0.1, 0.8, 0.8, 0.4, 0.5, 0.5, 0.2, 0.9])
+    expected: tuple[float, float, float, float] | None = None
+    for threshold in np.unique(np.concatenate(([0.0], scores, [1.0]))):
+        predicted = scores >= threshold
+        true_positives = int(((labels == 1) & predicted).sum())
+        predicted_positives = int(predicted.sum())
+        positives = int(labels.sum())
+        precision = true_positives / predicted_positives if predicted_positives else 0.0
+        recall = true_positives / positives if positives else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        candidate = (f1, recall, -abs(float(threshold) - 0.5), float(threshold))
+        if expected is None or candidate[:3] > expected[:3]:
+            expected = candidate
+    assert expected is not None
+    selection = select_f1_threshold(labels, scores)
+    assert selection.threshold == pytest.approx(expected[3])
+    assert selection.f1 == pytest.approx(expected[0])
+    assert selection.recall == pytest.approx(expected[1])
+
+
 def test_curve_data_has_roc_and_precision_recall_coordinates() -> None:
     curves = curve_data([0, 0, 1, 1], [0.1, 0.2, 0.8, 0.9])
     assert set(curves) == {"roc", "precision_recall"}
