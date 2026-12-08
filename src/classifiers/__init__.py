@@ -1,4 +1,7 @@
-"""Classifier strategies and neural architectures for LinkLens."""
+"""Classifier strategies and neural architectures for LinkLens.
+
+AI attribution: this package API was generated with OpenAI Codex assistance.
+"""
 
 from .base import ClassifierProtocol
 from .factory import ModelFactory

@@ -56,7 +56,11 @@ def derive_lexical_indicators(features: Mapping[str, float]) -> tuple[str, ...]:
     if subdomains is not None and subdomains >= 3:
         indicators.append("Contains several nested subdomains.")
     encoded = _first_feature(
-        features, "encoded_character_count", "encoded_char_count", "has_encoded_chars"
+        features,
+        "has_percent_encoding",
+        "encoded_character_count",
+        "encoded_char_count",
+        "has_encoded_chars",
     )
     if encoded is not None and encoded > 0:
         indicators.append("Contains percent-encoded characters.")
@@ -69,7 +73,7 @@ def derive_lexical_indicators(features: Mapping[str, float]) -> tuple[str, ...]:
     query_count = _first_feature(features, "num_query_parameters", "query_param_count")
     if query_count is not None and query_count >= 5:
         indicators.append("Contains many query parameters.")
-    https = _first_feature(features, "has_https", "https_scheme", "is_https")
+    https = _first_feature(features, "uses_https", "has_https", "https_scheme", "is_https")
     if https is not None and https < 0.5:
         indicators.append("Uses HTTP rather than HTTPS; this alone does not prove phishing.")
     return tuple(indicators)

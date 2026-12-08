@@ -139,25 +139,56 @@ class ThresholdSelection:
 
 
 def select_f1_threshold(labels: ArrayLike, scores: ArrayLike) -> ThresholdSelection:
-    """Select a threshold using validation labels only, never held-out test data."""
+    """Select an F1-optimal validation threshold in ``O(n log n)`` time.
+
+    The returned operating point uses predictions ``score >= threshold`` and
+    preserves the documented tie-break: prefer recall, then proximity to 0.5.
+    Held-out test labels must never be passed to this function.
+    """
 
     _require_sklearn()
     y_true, y_score = _validated_arrays(labels, scores)
-    candidates = np.unique(np.concatenate(([0.0], y_score, [1.0])))
-    best = ThresholdSelection(threshold=0.5, f1=-1.0, precision=0.0, recall=0.0)
-    for threshold in candidates:
-        predictions = (y_score >= threshold).astype(np.int64)
-        candidate = ThresholdSelection(
-            threshold=float(threshold),
-            f1=float(f1_score(y_true, predictions, zero_division=0)),
-            precision=float(precision_score(y_true, predictions, zero_division=0)),
-            recall=float(recall_score(y_true, predictions, zero_division=0)),
+    precision, recall, thresholds = precision_recall_curve(y_true, y_score, drop_intermediate=False)
+    # sklearn's last precision/recall pair has no corresponding threshold.
+    candidate_thresholds = np.asarray(thresholds, dtype=np.float64)
+    candidate_precision = np.asarray(precision[:-1], dtype=np.float64)
+    candidate_recall = np.asarray(recall[:-1], dtype=np.float64)
+
+    # Retain the original explicit boundary candidates even when no score is
+    # exactly 0 or 1. Only these two masks are linear in the sample count.
+    boundary_precision: list[float] = []
+    boundary_recall: list[float] = []
+    positives = int(y_true.sum())
+    for boundary in (0.0, 1.0):
+        predicted = y_score >= boundary
+        true_positives = int(y_true[predicted].sum())
+        predicted_positives = int(predicted.sum())
+        boundary_precision.append(
+            true_positives / predicted_positives if predicted_positives else 0.0
         )
-        # Prefer recall, then the threshold closest to 0.5, when F1 ties.
-        if (candidate.f1, candidate.recall, -abs(candidate.threshold - 0.5)) > (
-            best.f1,
-            best.recall,
-            -abs(best.threshold - 0.5),
-        ):
-            best = candidate
-    return best
+        boundary_recall.append(true_positives / positives if positives else 0.0)
+
+    candidate_thresholds = np.concatenate((candidate_thresholds, [0.0, 1.0]))
+    candidate_precision = np.concatenate((candidate_precision, boundary_precision))
+    candidate_recall = np.concatenate((candidate_recall, boundary_recall))
+    denominator = candidate_precision + candidate_recall
+    candidate_f1 = np.divide(
+        2.0 * candidate_precision * candidate_recall,
+        denominator,
+        out=np.zeros_like(denominator),
+        where=denominator > 0,
+    )
+    best_index = max(
+        range(len(candidate_thresholds)),
+        key=lambda index: (
+            candidate_f1[index],
+            candidate_recall[index],
+            -abs(candidate_thresholds[index] - 0.5),
+        ),
+    )
+    return ThresholdSelection(
+        threshold=float(candidate_thresholds[best_index]),
+        f1=float(candidate_f1[best_index]),
+        precision=float(candidate_precision[best_index]),
+        recall=float(candidate_recall[best_index]),
+    )

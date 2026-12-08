@@ -20,6 +20,7 @@ from src.services import (
     PredictionService,
     TraditionalURLPredictor,
     URLValidator,
+    derive_lexical_indicators,
 )
 
 
@@ -53,8 +54,8 @@ class _Clock:
 
 
 class URLValidatorTests(unittest.TestCase):
-    def test_adds_https_to_scheme_less_hostname(self) -> None:
-        self.assertEqual(URLValidator().validate("example.com/path"), "https://example.com/path")
+    def test_preserves_scheme_less_training_representation(self) -> None:
+        self.assertEqual(URLValidator().validate("example.com/path"), "example.com/path")
 
     def test_never_accepts_active_or_non_http_scheme(self) -> None:
         for value in ("javascript:alert(1)", "file:///etc/passwd", "ftp://example.com"):
@@ -94,7 +95,7 @@ class PredictionServiceTests(unittest.TestCase):
         self.assertEqual(result.latency_ms, 1.0)
         self.assertIn("url_length", result.lexical_features)
         self.assertEqual(result.feature_contributions, {"url_length": 0.42})
-        self.assertEqual(self.model.seen, ["https://example.com/account"])
+        self.assertEqual(self.model.seen, ["example.com/account"])
         self.assertIn("uncalibrated", result.disclaimer)
         self.assertGreaterEqual(len(result.lexical_indicators), 2)
 
@@ -125,6 +126,11 @@ class PredictionServiceTests(unittest.TestCase):
         )
         self.assertEqual(len(spans), 4)
         self.assertTrue(all(span.end - span.start <= 3 for span in spans))
+
+    def test_indicators_use_actual_extractor_feature_names(self) -> None:
+        indicators = derive_lexical_indicators({"has_percent_encoding": 1.0, "uses_https": 0.0})
+        self.assertTrue(any("percent-encoded" in item for item in indicators))
+        self.assertTrue(any("HTTP rather than HTTPS" in item for item in indicators))
 
 
 class AdapterTests(unittest.TestCase):

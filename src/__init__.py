@@ -5,4 +5,3 @@ and is documented in ``ATTRIBUTION.md``.
 """
 
 __version__ = "0.1.0"
-

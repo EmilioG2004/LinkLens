@@ -1,27 +1,29 @@
-# Three prespecified trials; choose using validation loss/F1, never test metrics.
+# Fast-profile trials; the runner scales dimensions from the selected profile.
+# Selection uses validation PR-AUC/F1, never test metrics.
 experiment_name: hybrid_validation_tuning
+profile: fast
 controlled_variables:
   random_seed: 42
   split_manifest: data/processed/preprocessing_summary.json
   max_url_length: 200
 trials:
   - name: compact_high_lr
-    embedding_dim: 24
-    num_filters: 48
+    embedding_dim: 16
+    num_filters: 24
     dropout: 0.20
     learning_rate: 0.001
-    batch_size: 512
+    batch_size: 256
     weight_decay: 0.0001
   - name: balanced
-    embedding_dim: 48
-    num_filters: 96
-    dropout: 0.35
-    learning_rate: 0.0007
-    batch_size: 512
+    embedding_dim: 32
+    num_filters: 48
+    dropout: 0.30
+    learning_rate: 0.001
+    batch_size: 256
     weight_decay: 0.0001
   - name: regularized_low_lr
-    embedding_dim: 64
-    num_filters: 96
+    embedding_dim: 32
+    num_filters: 48
     dropout: 0.50
     learning_rate: 0.0003
     batch_size: 256

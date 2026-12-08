@@ -1,4 +1,7 @@
-"""Evaluation metrics, adapters, and result persistence."""
+"""Evaluation metrics, adapters, and result persistence.
+
+AI attribution: this package API was generated with OpenAI Codex assistance.
+"""
 
 from .evaluator import EvaluationResult, ModelEvaluator
 from .metrics import (

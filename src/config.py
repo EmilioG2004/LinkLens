@@ -48,4 +48,3 @@ def ensure_runtime_directories() -> None:
         FIGURES_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)
-

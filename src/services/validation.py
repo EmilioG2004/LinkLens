@@ -22,18 +22,19 @@ _HOST_LABEL = re.compile(r"^[A-Za-z0-9_-]+$")
 
 @dataclass(frozen=True, slots=True)
 class URLValidator:
-    """Validate and minimally normalize a URL without network activity."""
+    """Validate a URL without changing the model's training representation."""
 
     max_length: int = 2048
     allowed_schemes: tuple[str, ...] = ("http", "https")
     default_scheme: str = "https"
 
     def validate(self, value: str) -> str:
-        """Return a normalized URL or raise :class:`InputValidationError`.
+        """Return the stripped original URL or raise :class:`InputValidationError`.
 
-        Scheme-less hostnames are accepted for usability and receive HTTPS.
-        The URL is parsed only; no DNS, HTTP, reputation, or browser request is
-        ever made.
+        Scheme-less hostnames are accepted for usability. A temporary scheme is
+        used only for local parsing, then discarded so inference sees exactly the
+        same representation as training. No DNS, HTTP, reputation, or browser
+        request is ever made.
         """
 
         if not isinstance(value, str):
@@ -47,11 +48,12 @@ class URLValidator:
             raise InputValidationError("URL cannot contain whitespace or control characters.")
         if _DANGEROUS_PREFIX.match(candidate):
             raise InputValidationError("Only HTTP and HTTPS URLs are supported.")
-        if not _EXPLICIT_SCHEME.match(candidate):
-            candidate = f"{self.default_scheme}://{candidate}"
+        parse_candidate = candidate
+        if not _EXPLICIT_SCHEME.match(parse_candidate):
+            parse_candidate = f"{self.default_scheme}://{parse_candidate}"
 
         try:
-            parsed = urlsplit(candidate)
+            parsed = urlsplit(parse_candidate)
             hostname = parsed.hostname
             _ = parsed.port  # Access validates malformed/non-numeric ports.
         except (ValueError, UnicodeError) as exc:
