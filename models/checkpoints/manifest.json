@@ -1,0 +1,44 @@
+{
+  "models": [
+    {
+      "artifact": "majority_baseline.joblib",
+      "format": "joblib",
+      "name": "majority_baseline",
+      "threshold": 0.5,
+      "validation_pr_auc": 0.426
+    },
+    {
+      "artifact": "lexical_logistic_regression.joblib",
+      "format": "joblib",
+      "name": "lexical_logistic_regression",
+      "threshold": 0.5102234015314269,
+      "validation_pr_auc": 0.9978717809319506
+    },
+    {
+      "artifact": "character_tfidf_logistic_regression.joblib",
+      "format": "joblib",
+      "name": "character_tfidf_logistic_regression",
+      "threshold": 0.20433318120617883,
+      "validation_pr_auc": 0.9988600659044831
+    },
+    {
+      "artifact": "character_cnn.pt",
+      "format": "neural_checkpoint",
+      "name": "character_cnn",
+      "threshold": 0.1431562751531601,
+      "tokenizer": "models/checkpoints/character_tokenizer.json",
+      "validation_pr_auc": 0.9983809844958876
+    },
+    {
+      "artifact": "hybrid.pt",
+      "format": "neural_checkpoint",
+      "name": "hybrid",
+      "scaler": "models/checkpoints/lexical_scaler.joblib",
+      "threshold": 0.2531997561454773,
+      "tokenizer": "models/checkpoints/character_tokenizer.json",
+      "validation_pr_auc": 0.9987371718765147
+    }
+  ],
+  "recommended_model": "character_tfidf_logistic_regression",
+  "schema_version": 1
+}

@@ -1,0 +1,11 @@
+{
+  "domain_group_overlap": 0,
+  "test_domain_groups_unseen_in_train": 3978,
+  "test_mean_url_length": 36.1722,
+  "test_p95_url_length": 85.0,
+  "test_phishing_rate": 0.42,
+  "test_rows_on_unseen_domain_groups": 5000,
+  "train_mean_url_length": 34.7358,
+  "train_p95_url_length": 67.0,
+  "train_phishing_rate": 0.4281
+}

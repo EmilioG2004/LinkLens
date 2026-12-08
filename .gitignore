@@ -17,6 +17,14 @@ data/processed/*
 !data/processed/character_tokenizer.json
 models/checkpoints/*
 !models/checkpoints/.gitkeep
+!models/checkpoints/manifest.json
+!models/checkpoints/character_tokenizer.json
+!models/checkpoints/lexical_scaler.joblib
+!models/checkpoints/majority_baseline.joblib
+!models/checkpoints/lexical_logistic_regression.joblib
+!models/checkpoints/character_tfidf_logistic_regression.joblib
+!models/checkpoints/character_cnn.pt
+!models/checkpoints/hybrid.pt
 *.log
 exports/
 

@@ -1,0 +1,89 @@
+{
+  "config": {
+    "ablation_epochs": 2,
+    "batch_size": 256,
+    "checkpoint_directory": "models/checkpoints",
+    "data_directory": "data/processed",
+    "device": "auto",
+    "dropout": 0.3,
+    "early_stopping_patience": 2,
+    "embedding_dim": 32,
+    "epochs": 4,
+    "error_examples_per_class": 20,
+    "hidden_dim": 96,
+    "learning_rate": 0.001,
+    "lexical_hidden_dim": 48,
+    "max_url_length": 200,
+    "num_filters": 48,
+    "output_directory": "results",
+    "run_ablation": true,
+    "run_neural": true,
+    "run_tuning": true,
+    "seed": 42,
+    "test_limit": 5000,
+    "tfidf_max_features": 40000,
+    "tfidf_min_df": 2,
+    "train_limit": 20000,
+    "tuning_epochs": 2,
+    "validation_limit": 5000,
+    "weight_decay": 0.0001
+  },
+  "device": "mps",
+  "feature_count": 20,
+  "feature_names": [
+    "url_length",
+    "hostname_length",
+    "path_length",
+    "query_length",
+    "num_subdomains",
+    "num_digits",
+    "num_letters",
+    "num_special_characters",
+    "path_depth",
+    "character_entropy",
+    "digit_to_letter_ratio",
+    "has_ip_address",
+    "suspicious_keyword_count",
+    "num_hyphens",
+    "num_query_parameters",
+    "has_percent_encoding",
+    "uses_https",
+    "num_at_signs",
+    "has_explicit_port",
+    "hostname_entropy"
+  ],
+  "sample_membership": {
+    "domain_overlap": false,
+    "test": {
+      "domain_groups": 3978,
+      "legitimate_rows": 2900,
+      "phishing_rate": 0.42,
+      "phishing_rows": 2100,
+      "rows": 5000
+    },
+    "train": {
+      "domain_groups": 15886,
+      "legitimate_rows": 11438,
+      "phishing_rate": 0.4281,
+      "phishing_rows": 8562,
+      "rows": 20000
+    },
+    "validation": {
+      "domain_groups": 3952,
+      "legitimate_rows": 2870,
+      "phishing_rate": 0.426,
+      "phishing_rows": 2130,
+      "rows": 5000
+    }
+  },
+  "selection_protocol": {
+    "positive_class": "phishing (1)",
+    "test_use": "membership sampled without labels; metrics computed once after choices were frozen",
+    "thresholds_and_hyperparameters": "validation only"
+  },
+  "tokenizer": {
+    "fit_split": "train",
+    "max_length": 200,
+    "vocab_size": 61
+  }
+}

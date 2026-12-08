@@ -1,0 +1,7 @@
+model,case,defanged_url,phishing_score,ground_truth_available,interpretation
+character_tfidf_logistic_regression,ordinary_https,hxxps[:]//portal[.]example/login,0.9793400359623672,False,behavioral probe only; reserved domain has no dataset label
+character_tfidf_logistic_regression,long_subdomain,hxxps[:]//secure[.]account[.]verify[.]portal[.]example/session,0.9647535425309897,False,behavioral probe only; reserved domain has no dataset label
+character_tfidf_logistic_regression,ip_like_path,hxxps[:]//docs[.]example/192[.]0[.]2[.]1/reference,0.9046647064273935,False,behavioral probe only; reserved domain has no dataset label
+character_tfidf_logistic_regression,percent_encoding,hxxps[:]//shop[.]example/account%2Fverify,0.9721141756589314,False,behavioral probe only; reserved domain has no dataset label
+character_tfidf_logistic_regression,long_query,hxxps[:]//example[.]test/search?a=1&b=2&c=3&d=4&e=5,0.9303245311074068,False,behavioral probe only; reserved domain has no dataset label
+character_tfidf_logistic_regression,unicode_punycode_style,hxxps[:]//xn--example-9za[.]test/login,0.9623142083383003,False,behavioral probe only; reserved domain has no dataset label
