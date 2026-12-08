@@ -26,3 +26,7 @@ Preparation performs the following auditable steps:
 7. Fit the character vocabulary only on training URLs.
 
 The generated `data/processed/preprocessing_summary.json` is the machine-readable record of cleaning counts, class distributions, actual ratios, seed, grouping validation, and label semantics.
+
+## Independent URL-only benchmark
+
+`prepare_external_benchmark.py` samples 5,000 rows without using class labels for selection from five pinned PhreshPhish test shards. The script reads the URL, label, and date columns via HTTP range requests to the dataset host. The local CSV contains only URLs and binary labels, and its adjacent source manifest records revision, shards, seed, dates, and SHA-256. The external audit scores URL strings locally and excludes overlapping registrable domains from all prepared PhiUSIIL partitions. See the reproduction steps in [SETUP.md](../SETUP.md) and the [PhreshPhish dataset card](https://huggingface.co/datasets/phreshphish/phreshphish).

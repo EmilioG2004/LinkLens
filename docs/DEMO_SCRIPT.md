@@ -55,13 +55,11 @@ The explainability page exposes engineered values and, for logistic regression, 
 
 ## 2:40–3:35 — Actual results
 
-**Visual:** held-out table, ROC/PR figure, and ablation figure.
+**Visual:** held-out table and two rows from the dataset shortcut audit.
 
-“On the fast run with 20,000 training, 5,000 validation, and 5,000 label-blind-sampled test URLs, validation selected character TF-IDF logistic regression. On test it achieved 0.9955 F1, 0.99872 PR-AUC, a 0.07 percent false-positive rate, a 0.81 percent false-negative rate, and 0.0169 milliseconds per example.
+“On this dataset, validation selected the character-pattern model. It classified 99.62 percent of held-out examples correctly. But a simple formatting rule got 99.58 percent on that same sample. Nearly every example could be separated by a formatting pattern the dataset happened to share.
 
-The hybrid had the best test PR-AUC at 0.99909 and zero false positives, while the character CNN had the best F1 at 0.9976. I did not change the recommendation after seeing test results because selection was already frozen from validation.
-
-The ablation showed that CNN order mattered strongly without lexical features: character-only PR-AUC fell from 0.99857 with CNN to 0.94107 with mean pooling. Adding lexical features raised mean-pool PR-AUC to 0.99875 and CNN PR-AUC to 0.99876. So the held-out test supports the hybrid idea by a small margin over TF-IDF, but validation favored TF-IDF and the evidence is promising rather than a universal win.”
+Focus on the 21 phishing URLs that look like the dataset’s ordinary links. The recommended model caught five and the hybrid caught ten. On an independent sample, keeping the threshold chosen on the first dataset caused the recommended model to flag about 92 percent of benign URLs. That change is why an analyst should treat the score as a review signal.”
 
 ## 3:35–4:05 — Limits and close
 
@@ -77,5 +75,5 @@ The contribution is a reproducible, leakage-resistant comparison that connects t
 - Duration is 3–5 minutes.
 - Every number matches a committed result artifact; if a full run replaced fast evidence, the script was updated everywhere.
 - Reserved examples were used; no live suspicious link was opened.
-- The final file/link opens from a signed-out or incognito browser if externally hosted.
+- Both videos are included in `videos/`, and their README links open from a signed-out browser.
 

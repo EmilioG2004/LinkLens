@@ -45,9 +45,11 @@ The default seed is 42. The same frozen membership is shared across models in on
 Commands:
 
 ```bash
-python -m src.experiments --profile smoke --device cpu
+python -m src.experiments --profile smoke --device cpu \
+  --output-directory results/smoke --checkpoint-directory models/checkpoints-smoke
 python -m src.experiments --profile fast --device auto
-python -m src.experiments --profile full --device auto
+python -m src.experiments --profile full --device auto \
+  --output-directory results/full --checkpoint-directory models/checkpoints-full
 ```
 
 ## Selection protocol
@@ -81,7 +83,9 @@ This design separates the value of character order from the value of engineered-
 
 ## Metrics
 
-For thresholded predictions, LinkLens reports accuracy, phishing precision, phishing recall, F1, false-positive rate `FP/(FP+TN)`, and false-negative rate `FN/(FN+TP)`. ROC-AUC measures rank separation across thresholds; PR-AUC is emphasized because it focuses on positive-class precision/recall. Inference latency is synchronized for CUDA/MPS and reported per example.
+For thresholded predictions, LinkLens reports accuracy, phishing precision, phishing recall, F1, false-positive rate `FP/(FP+TN)`, and false-negative rate `FN/(FN+TP)`. Each error rate is unavailable in a cohort missing the respective class. ROC-AUC measures rank separation and **average precision (AP)** summarizes the precision–recall tradeoff. Legacy files and figures labeled `pr_auc` use scikit-learn average precision.
+
+The original fast-profile timing columns and plot cover different portions of the scoring path for traditional and neural models. The separate [CPU benchmark](../results/cpu_latency.json) uses the same 256 validation URLs, batch sizes, warmup, and 200 single-URL requests per model. It times URL validation, model-specific preprocessing, and scoring. The median/p95 for TF-IDF were 0.161/0.200 ms, and the median/p95 for hybrid were 0.150/0.168 ms in this run. Measurements reflect this host and exclude explanation and rendering time.
 
 False negatives can allow a phishing URL to pass as legitimate, creating direct security exposure. False positives interrupt benign activity, create alert fatigue, and erode trust. Threshold selection makes this tradeoff explicit instead of hiding it behind accuracy.
 
@@ -125,11 +129,11 @@ The measured run used Apple MPS, seed 42, 20,000 training URLs, 5,000 validation
 
 Validation PR-AUC selected **character TF-IDF logistic regression** (0.99886) over hybrid (0.99874), so it remains the application recommendation even though hybrid led test PR-AUC and CNN led test F1. Looking at test results does not retroactively change selection.
 
-The hybrid exceeded the strongest traditional model on test PR-AUC by 0.00037 and F1 by 0.00191, which supports the hypothesis on this held-out sample, but the validation ordering and tiny absolute margins make the overall conclusion **promising but mixed**, not a universal win.
+The hybrid exceeded the strongest traditional model on test AP by 0.00037 and F1 by 0.00191. A 2,000-replicate paired bootstrap across test domains produced a 95% AP-difference interval of approximately [−0.00040, +0.00150]. The interval measures sample variation for frozen artifacts.
 
 ### Tuning and ablation findings
 
-The compact/high-LR hybrid won fast-run tuning by validation PR-AUC (0.99883). In the ablation, CNN character-only PR-AUC was 0.99857 versus 0.94107 for mean-pool character-only, strong evidence that order-sensitive local patterns mattered without lexical help. Adding lexical features raised mean-pool PR-AUC to 0.99875 and CNN PR-AUC to 0.99876. Thus engineered features largely rescued the order-insensitive representation; the strongest controlled variant combined CNN and lexical features, but its margin over mean-pool hybrid was small.
+The compact/high-LR hybrid won fast-run tuning by validation AP (0.99883). In the ablation, the character-only CNN reached 0.99857 AP and character-only mean pooling reached 0.94107. Adding lexical features raised mean pooling to 0.99875 and CNN to 0.99876. The encoder comparison also changes representation width and parameter capacity. These two-epoch, single-seed results compare the complete encoder alternatives and cannot isolate ordering alone.
 
 ### Error and edge-case findings
 
@@ -138,4 +142,26 @@ The recommended TF-IDF model made 2 false positives and 17 false negatives. High
 All six reserved-domain behavioral probes received scores above 0.90 despite having no ground-truth label. This demonstrates strong sensitivity to patterns such as `login`, `verify`, encoded paths, and long queries—and reinforces that a score is not proof, especially out of distribution.
 
 The full profile has not been run. These fast-profile results are meaningful development evidence, not a claim of full-dataset neural training.
+
+## Post-hoc shortcut audit
+
+All 134,850 legitimate PhiUSIIL records share the archive’s basic URL formatting pattern. In the 5,000-row published test sample, the formatting-only rule got 4,979 rows right. Among the 21 phishing examples sharing that pattern, TF-IDF caught 5, the hybrid caught 10, and the character CNN caught 12 at their saved thresholds. The small cohort is exploratory.
+
+## Independent URL-only evaluation
+
+The [PhreshPhish dataset](https://huggingface.co/datasets/phreshphish/phreshphish) test export was pinned to revision `eca603e0ecd4f698f8d4d226c088659e72681239`. A seed-42 sample selected 5,000 rows from five test shards without using class labels. Filtering out any registrable domain in the prepared PhiUSIIL partitions removed 1,428 rows and left 2,218 benign and 1,354 phishing examples across 2,783 distinct domains. URL strings were the only model input. This is a cross-dataset sample, with its observed class balance.
+
+Thresholds maximize recall subject to a **0.1% false-positive rate budget on PhiUSIIL validation**. Those thresholds were frozen for external scoring. The independent dataset yielded the following screening workload. [Aggregate audit](../results/robustness_audit.json)
+
+| Frozen predictor | AP | Recall | Actual benign false-positive rate | Alerts |
+|---|---:|---:|---:|---:|
+| Character TF-IDF | 0.6259 | 86.85% | 91.84% | 3,213 |
+| Character CNN | 0.5344 | 87.96% | 99.73% | 3,403 |
+| Hybrid | 0.5220 | 87.67% | 98.92% | 3,381 |
+
+TF-IDF kept the highest ranking score of the three on the independent sample. Its frozen decision threshold still flagged 2,037 of 2,218 benign URLs. The validation false-alert budget did not transfer. LinkLens therefore presents these predictors as research triage demonstrations. The audit also saves signed logistic contributions and neural perturbation sensitivities for reserved example domains.
+
+### Explanation evidence on reserved examples
+
+For the canonical HTTPS example, a path length of zero contributes −5.26 to the lexical model’s phishing logit relative to its standardized training reference. That is a contribution to this model score, not an estimate of how path length causes phishing. Length and character counts are correlated. In the character CNN, masking an early URL span changed the score by roughly 0.995 on the same reserved example. That records sensitivity to the input formatting. A masked URL can be out of distribution. [Signed lexical contributions](../results/robustness_audit_lexical_explanations.csv) · [Neural occlusion](../results/robustness_audit_neural_occlusion.csv)
 

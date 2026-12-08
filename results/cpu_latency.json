@@ -1,0 +1,49 @@
+{
+  "batch_repeats_per_model": 5,
+  "excluded": "artifact loading, explanations, rendering, network activity",
+  "host": {
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "measurement_scope": "CPU URL validation, model-specific preprocessing and scoring",
+  "models": [
+    {
+      "batch_p50_urls_per_second": 330233.524120592,
+      "model": "majority_baseline",
+      "single_p50_ms": 0.0036045,
+      "single_p95_ms": 0.0045441
+    },
+    {
+      "batch_p50_urls_per_second": 57582.54097357681,
+      "model": "lexical_logistic_regression",
+      "single_p50_ms": 0.1041455,
+      "single_p95_ms": 0.11957114999999999
+    },
+    {
+      "batch_p50_urls_per_second": 50611.21943976939,
+      "model": "character_tfidf_logistic_regression",
+      "single_p50_ms": 0.16147899999999998,
+      "single_p95_ms": 0.19964789999999988
+    },
+    {
+      "batch_p50_urls_per_second": 890.2800813485078,
+      "model": "character_cnn",
+      "single_p50_ms": 0.09325,
+      "single_p95_ms": 0.10095805000000001
+    },
+    {
+      "batch_p50_urls_per_second": 2686.027271444733,
+      "model": "hybrid",
+      "single_p50_ms": 0.150417,
+      "single_p95_ms": 0.16783155
+    }
+  ],
+  "sample": {
+    "seed": 42,
+    "type": "local CSV"
+  },
+  "single_requests_per_model": 200,
+  "torch_cpu_threads": 1,
+  "torch_version": "2.15.0",
+  "urls_per_batch": 256
+}

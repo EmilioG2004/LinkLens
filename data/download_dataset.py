@@ -22,6 +22,7 @@ DATASET_URL = (
     "https://archive.ics.uci.edu/static/public/967/phiusiil%2Bphishing%2Burl%2Bdataset.zip"
 )
 ARCHIVE_NAME = "phiusiil_phishing_url_dataset.zip"
+ARCHIVE_SHA256 = "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a"
 
 
 def sha256(path: Path) -> str:
@@ -32,23 +33,33 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(destination: Path, *, force: bool = False) -> Path:
+def _verify_archive(path: Path, expected_sha256: str) -> None:
+    if not zipfile.is_zipfile(path):
+        raise ValueError("PhiUSIIL archive is not a valid ZIP file.")
+    if sha256(path) != expected_sha256:
+        raise ValueError("PhiUSIIL archive SHA-256 differs from the expected release.")
+
+
+def download(
+    destination: Path, *, force: bool = False, expected_sha256: str = ARCHIVE_SHA256
+) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     archive = destination / ARCHIVE_NAME
     if archive.exists() and not force:
+        _verify_archive(archive, expected_sha256)
         return archive
     request = Request(DATASET_URL, headers={"User-Agent": "LinkLens/1.0 academic-project"})
-    with tempfile.NamedTemporaryFile(dir=destination, delete=False) as temporary:
-        temporary_path = Path(temporary.name)
-        try:
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination, delete=False) as temporary:
+            temporary_path = Path(temporary.name)
             with urlopen(request, timeout=120) as response:
                 shutil.copyfileobj(response, temporary)
-            if not zipfile.is_zipfile(temporary_path):
-                raise ValueError("UCI response is not a valid ZIP archive")
-            temporary_path.replace(archive)
-        except Exception:
+        _verify_archive(temporary_path, expected_sha256)
+        temporary_path.replace(archive)
+    finally:
+        if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
-            raise
     return archive
 
 
@@ -73,9 +84,14 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("data/raw"))
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--no-extract", action="store_true")
+    parser.add_argument(
+        "--expected-sha256",
+        default=ARCHIVE_SHA256,
+        help="Use an independently verified digest for an intentional dataset revision.",
+    )
     args = parser.parse_args()
 
-    archive = download(args.output, force=args.force)
+    archive = download(args.output, force=args.force, expected_sha256=args.expected_sha256)
     members = [] if args.no_extract else safe_extract(archive, args.output)
     manifest = {
         "dataset": "PhiUSIIL Phishing URL Dataset",

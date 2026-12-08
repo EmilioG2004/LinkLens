@@ -23,11 +23,14 @@ The experiment and application workstreams also reconciled an interface mismatch
 
 Visible browser verification found a launch-path defect that health checks alone had missed: `streamlit run src/app.py` initially failed to import the local `src` package when the first real browser session executed the script. The entry point now establishes the repository root before local imports, and the corrected app was rechecked across all four pages with five trained models.
 
+In the review follow-up, Codex reproduced the benchmark formatting shortcut and the dashboard state bugs. It helped implement isolated experiment releases, shared scoring adapters, a CPU scoring benchmark, and a frozen-model external comparison. The student authorship section below records only work the student personally carried out.
+
 ## Dataset and research source
 
 - **Dataset:** Arvind Prasad and Shalini Chandra, “PhiUSIIL Phishing URL (Website),” UCI Machine Learning Repository, dataset 967, donated 2024. Official page: <https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset>. Introductory paper DOI: <https://doi.org/10.1016/j.cose.2023.103545>.
 - **License:** Creative Commons Attribution 4.0 International (CC BY 4.0): <https://creativecommons.org/licenses/by/4.0/>.
 - **Use:** only the raw URL and documented class label are used. Page-content, reputation-like, derived, and label-adjacent dataset features are excluded. Download code contacts the UCI archive only and never the listed URLs.
+- **Independent evaluation:** Dalton et al., [PhreshPhish](https://arxiv.org/abs/2507.10854). The [dataset card](https://huggingface.co/datasets/phreshphish/phreshphish) lists CC BY 4.0. The external comparison uses a pinned test export and projects URL, label, and collection date columns. Models see URL strings only.
 
 ## Models
 
@@ -47,12 +50,10 @@ The packages are declared in `requirements.txt`. Upstream distributions remain a
 | Streamlit | Dashboard | Apache-2.0, <https://github.com/streamlit/streamlit> |
 | Matplotlib | Static figures | PSF-based, <https://github.com/matplotlib/matplotlib> |
 | Seaborn | Visualization dependency | BSD-3-Clause, <https://github.com/mwaskom/seaborn> |
-| Plotly.py | Interactive plotting dependency | MIT, <https://github.com/plotly/plotly.py> |
 | tldextract | Offline public-suffix parsing | BSD-3-Clause, <https://github.com/john-kurkowski/tldextract> |
-| PyYAML | YAML configuration | MIT, <https://github.com/yaml/pyyaml> |
 | joblib | Artifact persistence | BSD-3-Clause, <https://github.com/joblib/joblib> |
-| Apache Arrow / PyArrow | Columnar support | Apache-2.0, <https://github.com/apache/arrow> |
-| ucimlrepo | UCI access dependency | MIT, <https://github.com/uci-ml-repo/ucimlrepo> |
+| Apache Arrow / PyArrow | Column-projected benchmark reads and Streamlit tables | Apache-2.0, <https://github.com/apache/arrow> |
+| fsspec with HTTP support | Optional range access for external benchmark shards | BSD-3-Clause, <https://github.com/fsspec/filesystem_spec> |
 | pytest / pytest-cov | Tests/coverage | MIT, <https://github.com/pytest-dev/pytest> |
 | Ruff | Lint/format | MIT, <https://github.com/astral-sh/ruff> |
 

@@ -19,9 +19,11 @@ flowchart LR
     VA --> EXP
     EXP -->|freeze configuration + threshold| FINAL[Final evaluator]
     TE --> FINAL
-    FINAL --> RESULTS[JSON / CSV / figures]
-    EXP --> MODELS[Predictors / checkpoints / manifest]
-    MODELS --> REPO[ModelRepository]
+    FINAL --> STAGE[Private result/checkpoint staging]
+    STAGE -->|validate + atomic publish| RUNS[Immutable generation directories]
+    RUNS --> PTR[models/checkpoints/current.json]
+    PTR --> REPO[ModelRepository]
+    PTR --> RESULTS[JSON / CSV / figures]
     REPO --> SERVICE[PredictionService facade]
     RESULTS --> UI[Streamlit performance pages]
     SERVICE --> UI
@@ -38,9 +40,10 @@ flowchart LR
 | Neural architectures | Configurable CNN/mean-pool character encoder, character-only head, fused lexical branch | `CharacterEncoder`, `CharacterCNN`, `HybridClassifier` |
 | Training | Typed datasets/loaders, AdamW loop, BCE loss, scheduler, clipping, early stopping, checkpoint restoration | `URLDataset`, `create_data_loader`, `ModelTrainer` |
 | Evaluation | Phishing-positive metrics, curves, threshold selection, synchronized latency | `ModelEvaluator`, `compute_binary_metrics`, `select_f1_threshold` |
-| Experiments | Shared membership, baselines, tuning, 2×2 ablation, final test, plots, error analysis, manifest | `ExperimentConfig`, `ExperimentRunner`, `src/experiments/` |
-| Persistence/adaptation | Reconstruct artifacts and adapt URL strings to each model’s required input | `ModelRepository`, `TraditionalURLPredictor`, `NeuralURLPredictor` |
-| Application service | Validate input, derive risk bands/indicators, compare models, occlusion, batch orchestration | `PredictionService`, `BatchProcessor`, immutable result dataclasses |
+| Experiments | Executable profiles, shared membership, baselines, tuning, 2×2 ablation, final test, plots, error analysis | `ExperimentConfig`, `ExperimentRunner`, `src/experiments/` |
+| Release publication | Stage and validate both halves of a run, capture provenance, publish immutable generations, atomically advance one pointer | `ReleaseLayout`, `experiment_provenance` |
+| Persistence/adaptation | Reconstruct artifacts and adapt URL strings to each model's required input | `ModelRepository`, `TraditionalURLPredictor`, `NeuralURLPredictor` |
+| Application service | Validate input, derive threshold-relative risk bands/indicators, compare models, occlusion, batch orchestration | `PredictionService`, `BatchProcessor`, immutable result dataclasses |
 | Presentation | Four Streamlit pages that contain no training code and never invent missing evidence | `src/app.py`, `src/ui/pages.py`, `ResultCatalog` |
 
 ## Critical data invariants
@@ -50,8 +53,9 @@ flowchart LR
 3. `tldextract.TLDExtract(suffix_list_urls=())` prevents a live suffix-list request. IP literals form their own domain groups.
 4. A registrable domain belongs to exactly one partition. The persisted summary records zero overlap.
 5. Tokenizers, scalers, TF-IDF vocabulary, logistic regressions, and neural weights are fit from training data. Validation chooses thresholds/configurations. Test outcomes do not influence those choices.
-6. The UI uses the same `URLFeatureExtractor`, tokenizer, scaler, and artifact adapters as experiments; it does not reimplement features.
-7. Model outputs are scores. They are not described as calibrated real-world probabilities or proof of malicious intent.
+6. A run's models and results are published together as one immutable generation; the UI resolves both from one pointer rather than mixing runs.
+7. The UI uses the same `URLFeatureExtractor`, tokenizer, scaler, and shared artifact adapters as experiments; it does not reimplement features.
+8. Model outputs are uncalibrated scores, not real-world probabilities or proof. Risk bands are relative to each validation-selected threshold so they cannot contradict the verdict.
 
 ## Object model and design patterns
 
@@ -89,10 +93,10 @@ classDiagram
 
 - **Strategy:** `ClassifierProtocol` and `PredictorProtocol` let training/evaluation/services substitute concrete models without branching on every caller.
 - **Factory:** `ModelFactory.create` reconstructs a neural or traditional model from a type and configuration; checkpoint restoration does not hard-code constructors in UI code.
-- **Adapter:** traditional classifiers require different inputs (URLs versus a 20-column matrix), while neural models require tensors and preprocessing artifacts. Service/experiment adapters expose a uniform `predict_score(url)` method.
+- **Adapter:** traditional classifiers require different inputs (URLs versus a 20-column matrix), while neural models require tensors and preprocessing artifacts. Shared service adapters expose a uniform `predict_score(url)` method to both experiments and the application.
 - **Facade:** `PredictionService` presents `scan`, `compare`, and `character_occlusion`; the UI does not coordinate validation, timing, thresholding, explanations, or exception translation itself.
 - **Dependency injection:** predictors, feature providers, validators, optimizer/loss overrides, and artifact loaders are constructor arguments. Tests inject simple fakes instead of requiring full models.
-- **Repository:** `ModelRepository` resolves a trusted project-relative manifest, rejects unsafe paths/unknown formats, loads artifacts, and returns a `LoadedModelSet` plus warnings.
+- **Repository:** `ModelRepository` resolves a trusted project-relative release/manifest, rejects unsafe paths/unknown formats, loads artifacts, and returns a `LoadedModelSet` plus warnings.
 - **Composition over inheritance:** `HybridClassifier` owns a character encoder, optional lexical encoder, and prediction head. It does not inherit one branch from another model.
 - **Dataclass value objects:** configurations, metrics, predictions, comparisons, batch rows, and training results make contracts explicit and reduce mutable global state.
 
@@ -118,11 +122,19 @@ concatenate [B, 3F + lexical_hidden_dim]
   -> one logit [B]
 ```
 
-The full configuration uses `D=48`, `F=96`, a 64-wide lexical branch, and a 192-wide fusion layer: the character vector is 288 wide and the fused vector is 352 wide. The order-insensitive ablation replaces the convolutions with masked mean pooling, producing `[B, D]`.
+The executable full profile in `src/experiments/config.py` uses `D=48`, `F=96`, a 64-wide lexical branch, and a 192-wide fusion layer: the character vector is 288 wide and the fused vector is 352 wide. The order-insensitive ablation replaces the convolutions with masked mean pooling, producing `[B, D]`. The resolved configuration for every completed run is saved in `experiment_metadata.json`/`run_config.json`; stale YAML is not authoritative.
 
 ## Artifact contract
 
-`models/checkpoints/manifest.json` identifies the validation-selected recommended model and each trusted artifact. Saved predictors encapsulate their fitted preprocessing so the UI cannot accidentally fit anything from user input. `results/` contains measured tables/figures; `ResultCatalog` confines paths below that directory and treats missing files as unavailable rather than fabricating values.
+New runs first write paired result/checkpoint staging directories. After release validation, they publish immutable `results/runs/<generation-id>/` and `models/checkpoints/releases/<generation-id>/` directories, then atomically advance `models/checkpoints/current.json`. Manifest artifacts, tokenizer, and scaler paths are relative to that generation's manifest. Failed staging never advances the pointer.
+
+`ModelRepository` reads the pointer once, and the application uses its manifest and result directory together. If no pointer exists, the originally bundled `models/checkpoints/manifest.json` plus root `results/` remain supported. Legacy companion paths prefixed with `models/checkpoints/` are normalized inside the trusted bundle. Paths are confined to their expected roots; joblib/pickle files must come from a trusted local LinkLens run.
+
+## Metric and latency semantics
+
+The legacy field `pr_auc` is computed with scikit-learn `average_precision_score`; current prose therefore calls it **Average Precision (AP)**. Existing keys and original chart labels remain unchanged for provenance.
+
+Historical fast-run `mean_latency_ms` values came from different evaluator pathways and the published MPS run, so they should not rank cross-model speed. `results/cpu_latency.json` is the comparable benchmark: all predictors use the same raw-URL validation/scoring path, CPU thread count, warmup, request count, and batch size; artifact loading, explanations, rendering, and network activity are excluded.
 
 ## Security and production considerations
 
@@ -130,16 +142,18 @@ The full configuration uses `D=48`, `F=96`, a 64-wide lexical branch, and a 192-
 - Batch uploads are limited to 2 MB and 10,000 rows. Exports prefix formula-like cells to reduce spreadsheet injection.
 - Streamlit caches loaded model resources, not submitted URLs.
 - Logging and errors avoid recording raw user URLs unnecessarily.
-- Artifact paths are resolved below the project root; unsupported formats and missing manifests degrade to explicit warnings.
+- Artifact paths are resolved below trusted bundle roots; unsupported formats and missing manifests degrade to explicit warnings.
 - The app can start without artifacts, but that is not the same as verified trained-model inference or public deployment.
 
 ## Tradeoffs and limitations
 
 - Domain-grouped splitting produces a harder, more credible unseen-domain test than random rows, but large shared hosting domains make balancing nontrivial. The allocator was revised after measuring full-data class drift.
+- A **post-hoc exploratory shortcut audit**, not a selection metric, found that all 2,900 legitimate URLs in the published 5,000-row test sample used HTTPS, `www.`, and no non-root path/query/fragment. A format-only rule classified 4,979/5,000 (99.58%) correctly and missed 21 phishing URLs with that formatting; at already frozen thresholds, TF-IDF caught 5/21 and hybrid caught 10/21. This is evidence of sample structure, not a general performance claim.
+- The hybrid-minus-TF-IDF test AP difference was `+0.00037`; an exploratory paired domain-bootstrap interval using the canonical 2,000 draws was approximately `[-0.00040, +0.00150]`. Because the interval crosses zero, this sample does not establish a statistically clear hybrid AP advantage.
 - Truncating at 200 characters bounds memory and latency but can discard evidence near the end of very long URLs; length-stratified error analysis measures the risk.
 - TF-IDF can be highly competitive but has a large sparse vocabulary. The CNN is compact and order-sensitive but more expensive to train and less directly interpretable.
 - Logistic coefficients are transparent in standardized feature space; neural occlusion measures sensitivity, not causality, and can create out-of-distribution masked strings.
 - Offline suffix data improves safety/reproducibility but can lag future suffix changes.
-- MPS accelerates the measured run but PyTorch reports nondeterministic embedding backward on that backend. Seeded MPS results are best-effort; CPU is the stricter portable fallback, and latency comparisons are device-specific.
+- MPS accelerates the measured run but PyTorch reports nondeterministic embedding backward on that backend. Seeded MPS results are best-effort; CPU is the stricter portable fallback.
+- The pinned 5,000-row PhreshPhish test export yielded 3,572 eligible rows after excluding 1,428 rows whose domain groups overlapped the prepared PhiUSIIL data (2,218 benign and 1,354 phishing). At thresholds frozen under a 0.1% PhiUSIIL-validation FPR budget, external AP/FPR were TF-IDF `0.6259/91.84%`, CNN `0.5344/99.73%`, and hybrid `0.5220/98.92%`. This is evidence of severe distribution shift, not external generalization.
 - A locally launched Streamlit app is not a public deployment. Deployment credit must wait for an actually verified hosted application.
-

@@ -1,111 +1,168 @@
 # Technical Walkthrough Script (5–10 Minutes)
 
-Target 8 minutes. This video may show code, but orient the grader to specific contributions rather than scrolling through every file. Record only after final experiments/tests; replace bracketed cues from saved artifacts.
+Target about 8 minutes. This video may show code. Treat the wording below as a factual
+outline, not a personal account: add only genuine first-person details about decisions,
+modifications, debugging, and validation the student actually performed.
 
 ## Before recording
 
-- [ ] Run final pytest/Ruff commands and record exact outcomes.
-- [ ] Open `experiment_metadata.json`, model comparison, tuning, ablation, errors, and training curves.
-- [ ] Confirm checkpoints restore through `ModelRepository` and the app loads the recommended model.
-- [ ] Mark the files/line ranges below in the editor.
-- [ ] Confirm video duration will be 5–10 minutes.
+- [ ] Open `models/checkpoints/current.json` and follow its relative `manifest` and
+  `results` paths. If the bundled compatibility layout is active, say that explicitly.
+- [ ] Open the active run's metadata, comparison, tuning, ablation, errors, robustness
+  audit, training curves, and `results/cpu_latency.json`.
+- [ ] Confirm all manifest artifacts restore through `ModelRepository` without warnings.
+- [ ] Run final pytest/Ruff/format commands and state the exact visible output, not an
+  earlier count copied from this document.
+- [ ] Confirm the video duration is 5–10 minutes.
 
-## 0:00–0:40 — Research question and map
+## 0:00–0:35 — Research question and map
 
 **Show:** README research question, then repository tree.
 
-“LinkLens tests whether fusing a character CNN with engineered URL features improves unseen-domain phishing detection over traditional approaches. The repository separates `preprocessing`, `classifiers`, `training`, `evaluation`, `experiments`, `services`, and `ui`; data/model/result artifacts have their own top-level directories.”
+“LinkLens tests whether fusing a character CNN with engineered URL features improves
+unseen-domain phishing detection over traditional approaches. Four learned approaches—
+lexical logistic, character TF-IDF, character CNN, and hybrid—answer that question; a
+separate majority classifier establishes the floor. The repository separates
+preprocessing, models, training, evaluation, experiments, services, and UI.”
 
-## 0:40–1:45 — Safe preprocessing and leakage control
+## 0:35–1:30 — Safe preprocessing and leakage control
 
-**Show:**
+**Show:** `data/download_dataset.py`, preprocessing dataset/URL/splitter modules, and
+`data/processed/preprocessing_summary.json`.
 
-- `data/download_dataset.py` (official URL, safe extraction, checksum)
-- `src/preprocessing/dataset.py` (label mapping/cleaning)
-- `src/preprocessing/url_utils.py` (offline `tldextract`)
-- `src/preprocessing/splitter.py` (group allocation)
-- `data/processed/preprocessing_summary.json`
+“Source label 1 is legitimate and 0 is phishing, so cleaning deliberately inverts it.
+Only URL strings are predictive inputs. Registrable domains are parsed offline and each
+domain belongs to one split.
 
-“The source mapping is 1 legitimate and 0 phishing, so cleaning deliberately inverts it. Only raw URLs and labels are used; page-content and reputation-like dataset features are excluded. URLs are parsed locally, registrable domains use an offline suffix snapshot, and domain groups are disjoint.
+The initial allocator preserved domain isolation but produced phishing rates of
+41.01/46.50/46.50 percent because of large single-class hosting groups. A deterministic
+proportional search reduced the drift to 42.81/42.61/42.33 percent. The final full prepared
+split is 70.06/14.92/15.01 percent with zero overlap.”
 
-The first greedy allocator exposed a real full-data failure: large phishing-only hosting groups shifted class balance. I replaced it with a seeded proportional search and added a regression test. The final split is 70.06/14.92/15.01 percent with 42.81/42.61/42.33 percent phishing and zero overlap.”
+Describe who diagnosed or changed this behavior only in the student's own truthful words.
 
-## 1:45–3:05 — Models and tensor shapes
+## 1:30–2:35 — Models and tensor shapes
 
-**Show:**
+**Show:** `src/preprocessing/features.py`, `src/classifiers/traditional.py`, and
+`src/classifiers/neural.py`.
 
-- `src/preprocessing/features.py`
-- `src/classifiers/traditional.py`
-- `src/classifiers/neural.py` (`CharacterEncoder.forward`, `HybridClassifier`)
+“The lexical path standardizes 20 direct URL measurements; TF-IDF learns case-sensitive
+character 3–5-grams. Neural IDs are `[B,200]`, embeddings `[B,200,D]`, and Conv1d receives
+`[B,D,200]`. Three kernel widths plus global max pooling produce `[B,3F]`. The full profile
+uses a 288-wide character vector and 64-wide lexical representation, producing 352 fused
+values before a 192-unit head and one logit. Mean pooling removes character order for the
+ablation.”
 
-“The traditional paths are a majority baseline, standardized 20-feature lexical logistic regression, and character 3–5-gram TF-IDF logistic regression.
+The custom-network rubric says “substantially designed by you.” Claim it only if the
+student can substantiate a personal design contribution and defend the forward pass, loss,
+regularization, and dimensions.
 
-For the neural path, token IDs are `[B,200]`, embeddings `[B,200,D]`, and Conv1d sees `[B,D,200]`. Three kernel widths each produce `F` channels; global max pooling and concatenation give `[B,3F]`. In the full profile, that is 288 values. The 20 lexical inputs map to 64 values, so fusion is 352 wide before a 192-unit head and one logit. The mean-pool option deliberately removes character order for ablation.”
+## 2:35–3:25 — Training and executable profiles
 
-## 3:05–4:05 — Training pipeline
+**Show:** `src/training/dataset.py`, `trainer.py`, `src/experiments/config.py`, and active
+`experiment_metadata.json`.
 
-**Show:**
+“Seeded DataLoaders shuffle training only. `ModelTrainer` implements BCE-with-logits,
+backpropagation, clipping, AdamW, scheduling, dropout/weight decay, early stopping, and
+best-validation restoration on CPU/CUDA/MPS.
 
-- `src/training/dataset.py`
-- `src/training/trainer.py`
-- `models/configs/{fast,full,tuning,ablations}.yaml`
+Authoritative smoke/fast/full profiles are executable `ExperimentConfig.for_profile`
+presets, not YAML. CLI overrides and the actual device/membership are saved in
+`run_config.json` and `experiment_metadata.json`. Tuning and thresholds use validation;
+test metrics are computed after every choice freezes.”
 
-“`URLDataset` and seeded DataLoaders batch tensors and shuffle training only. `ModelTrainer` performs forward propagation, `BCEWithLogitsLoss`, backpropagation, gradient clipping, AdamW updates, ReduceLROnPlateau scheduling, dropout/weight decay, early stopping, and best-validation checkpoint restoration. It supports CPU, CUDA, and MPS.
+## 3:25–4:05 — Immutable releases and shared adapters
 
-The three tuning trials use validation only. Test membership is label-blind for subset profiles, and test outcomes are computed only after choices freeze.”
+**Show:** `src/experiments/release.py`, `models/checkpoints/current.json`, a generation
+manifest, `src/services/repository.py`, and `adapters.py`.
 
-## 4:05–5:20 — Experiment design and actual findings
+“Models/results are written to private staging, validated together—including self-loading
+the declared models—and published to immutable generation directories. Only then does an
+atomic update advance `current.json`. Artifact/tokenizer/scaler paths are relative to the
+generation manifest, and a failed run cannot replace the active release.
 
-**Show:**
+The runner and application share raw-URL adapters. `ModelRepository` resolves models and
+results from one pointer, while the older root manifest/results bundle remains supported.”
 
-- `src/experiments/runner.py` orchestration (do not dwell on every line)
-- `results/experiment_metadata.json`
-- `model_comparison.csv`, tuning table, training curves, ROC/PR plots
+## 4:05–5:05 — Actual findings and AP terminology
 
-“This was the fast run on 20,000/5,000/5,000 examples using Apple MPS. Thresholds and the recommended model came from validation. Character TF-IDF had the best validation PR-AUC, 0.99886, so it was recommended. On test it reached 0.9955 F1, 0.99872 PR-AUC, 0.07 percent FPR, 0.81 percent FNR, and 0.0169 milliseconds per example.
+**Show:** validation/model comparison tables and ROC/precision-recall figures.
 
-On that same test membership, hybrid led PR-AUC at 0.99909 with zero false positives, while the character CNN led F1 at 0.9976. The hybrid exceeded TF-IDF test PR-AUC by 0.00037 and F1 by 0.00191, but validation ordered them the other way. I therefore call the research evidence promising but mixed and do not revise the recommendation using test results.”
+“The fast run used seed 42, Apple MPS, and 20,000/5,000/5,000 URLs. Validation selected
+character TF-IDF with Average Precision 0.99886, so it remains recommended. On test,
+TF-IDF reached F1 0.99546 and AP 0.99872; hybrid reached AP 0.99909; CNN led F1 at 0.99761.
 
-Explain why PR-AUC and FNR matter; do not list numbers without interpretation.
+The stored field `pr_auc` actually uses scikit-learn `average_precision_score`, so AP is the
+correct term. Original files/charts retain the legacy label for provenance. Hybrid minus
+TF-IDF test AP was +0.00037, but an exploratory paired domain-bootstrap interval using
+2,000 draws was approximately -0.00040 to +0.00150. It crosses zero, and validation ranked TF-IDF first, so the evidence
+is promising but mixed—not a statistically clear universal hybrid advantage.”
 
-## 5:20–6:10 — Ablation and error analysis
+## 5:05–5:35 — Comparable latency
 
-**Show:** ablation figure, `error_analysis.csv` with defanged strings, length plot, edge/shift summary.
+**Show:** `src/experiments/benchmark.py` and `results/cpu_latency.json`.
 
-“The controlled 2×2 crosses CNN versus order-insensitive mean pooling and lexical branch off versus on while holding data, seed, and budget fixed. Without lexical features, CNN PR-AUC was 0.99857 versus 0.94107 for mean pooling. The lexical branch rescued mean pooling to 0.99875 and nudged CNN to 0.99876, showing a strong interaction between the two choices.
+“Historical `mean_latency_ms` values used different evaluator paths and mixed traditional
+evaluation with batched MPS neural evaluation, so they should not rank speed. The common
+CPU raw-URL benchmark used one thread, warmup, 200 single requests, and five 256-URL
+batches. TF-IDF/hybrid single p50 was 0.1615/0.1504 ms, while batch throughput was about
+50,611/2,686 URLs per second; single latency and throughput answer different questions.”
 
-The recommended model made 2 false positives and 17 false negatives. Several confident misses were short, ordinary-looking HTTPS domains without explicit suspicious words. All six unlabeled reserved-domain probes scored above 0.90, so the model is clearly sensitive to suspicious substrings even out of distribution. Those probes are behavioral observations, not classification errors or causal explanations.”
+## 5:35–6:35 — Ablation, held-out errors, and exploratory audit
 
-## 6:10–7:15 — OOP, patterns, and application boundary
+**Show:** ablation, held-out error/length evidence, and `results/robustness_audit.json`.
 
-**Show:**
+“The 2×2 crosses CNN versus mean pooling and lexical off versus on under shared controls.
+CNN character-only AP was 0.99857 versus 0.94107 for mean pooling; lexical features raised
+mean pooling to 0.99875 and CNN to 0.99876.
 
-- `src/classifiers/base.py` protocol and `factory.py`
-- `src/services/repository.py`, `adapters.py`, `prediction.py`
-- `src/ui/pages.py`
-- optionally `docs/ARCHITECTURE.md` diagram
+The recommended model made 2 false positives and 17 false negatives. Those errors plus
+length/shift artifacts support error analysis. Dedicated reserved-example explanations in
+the robustness artifact support explainability, so the same examples are not counted twice.
 
-“Strategy protocols make classifiers/predictors substitutable. The factory reconstructs configured models. Adapters translate URL strings into the matrix or tensor each model needs. `PredictionService` is a facade injected with predictors and validators. `ModelRepository` owns trusted persistence. The UI only presents service/results data—it does not train or reimplement preprocessing.
+The original post-hoc shortcut review found a format-only rule correct on 4,979/5,000 rows
+(99.58%).
+It missed 21 phishing URLs formatted like all 2,900 legitimate rows; frozen TF-IDF caught
+5/21 and hybrid 10/21. This discovered-after-evaluation subset is a diagnostic and
+follow-up hypothesis, not a new selection metric. Show the canonical reproducible audit
+and its dedicated lexical and neural explanation CSVs as the supporting evidence.”
 
-This composition keeps sklearn and PyTorch differences out of Streamlit and makes unit tests use fakes.”
+## 6:35–7:20 — OOP, application boundary, and explanations
 
-## 7:15–7:45 — Testing, AI attribution, and limitations
+**Show:** classifier protocol/factory, service repository/adapters/prediction, and UI.
 
-**Show:** final test command output, `ATTRIBUTION.md`, dashboard limitation note.
+“Strategy protocols keep models substitutable; the factory reconstructs architectures;
+adapters unify scikit-learn and PyTorch inputs; `PredictionService` is a facade; and
+`ModelRepository` owns persistence. The UI presents service/results data but never trains
+or refits preprocessing.
 
-“At the documented handoff, the repository passed 53 tests plus 6 subtests, Ruff check, and Ruff format check across 68 files. All five trained models loaded without warnings and returned valid scores; the Streamlit health endpoint returned `ok`, and AppTest reported zero exceptions. Codex assistance is disclosed at file and project level, including generated work and the allocator bug/rework; I am responsible for the submitted result.
+Lexical signed contributions and reserved examples are model-specific evidence. Neural
+occlusion is perturbation sensitivity, not causality. Scores are uncalibrated, and
+threshold-relative risk bands cannot contradict the selected model's verdict.”
 
-Limitations include 200-character truncation, one-dataset shift, shared hosting, uncalibrated scores, and sensitivity—not causality—for occlusion. The measured MPS run also emitted PyTorch’s nondeterministic embedding-backward warning, so exact MPS retraining is best-effort; CPU is the stricter fallback. Local execution is not claimed as hosted deployment.”
+## 7:20–8:00 — Verification, attribution, and limitations
 
-## 7:45–8:00 — Close
+**Show:** live final test/lint output, `ATTRIBUTION.md`, dashboard limitations.
 
-“The main technical result is not just a classifier; it is an evidence-controlled path from safe URL data through comparable models to transparent local inference, all focused on the same unseen-domain research question.”
+State only the verification visible in the recording. Explain AI disclosure at file and
+project level, then provide a genuine personal account of review, changes, debugging, and
+testing; do not use a generic unsupported ownership statement.
+
+Close with 200-character truncation, one primary training dataset, the observed format
+shortcut, shared hosting, uncalibrated scores, MPS nondeterminism, and sensitivity rather
+than causality. The pinned 5,000-row PhreshPhish export left 3,572 eligible rows after 1,428
+domain-overlap exclusions (2,218 benign and 1,354 phishing). At thresholds frozen under a
+0.1% PhiUSIIL-validation FPR budget, TF-IDF/CNN/hybrid external AP was
+0.6259/0.5344/0.5220 and FPR was 91.84%/99.73%/98.92%. Present this as severe distribution
+shift and a deployment warning, not external generalization. Local Streamlit is not a
+hosted deployment.
 
 ## Final video check
 
-- Duration is 5–10 minutes.
-- All values match committed artifacts.
-- The walkthrough explains mechanisms and tradeoffs, not only filenames.
-- It includes the challenge/rework, controlled ablation, error analysis, OOP/patterns, limitations, and AI attribution.
+- Duration is 5–10 minutes; active generation paths and values match saved artifacts.
+- AP terminology is explained despite legacy `pr_auc` keys/labels.
+- Four learned models are distinguished from the majority baseline.
+- Error analysis, explainability, ablation, and exploratory audits remain distinct.
+- Ownership/design statements are true and in the student's own words.
+- Final test/lint counts are read from the recorded run, not this draft.
 - The link opens for the grader.
-

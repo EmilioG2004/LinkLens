@@ -16,3 +16,5 @@ All suspicious URLs in committed error evidence are defanged and domain grouping
 hashed. Figures and tables are derived from the machine-readable JSON/CSV files. The MPS
 embedding backward pass emitted PyTorch's best-effort determinism warning; use the documented
 CPU command when strict cross-run determinism is more important than training speed.
+
+The follow-up [robustness audit](robustness_audit.json) scores the original bundled models. It records the formatting shortcut, a format-matched cohort, a paired domain bootstrap, and the independent PhreshPhish evaluation at an operating point selected on PhiUSIIL validation. It contains aggregate evidence only. The adjacent explanation and occlusion CSVs use reserved example cases. [CPU latency results](cpu_latency.json) measure validation, preprocessing, and scoring in a separate controlled benchmark.

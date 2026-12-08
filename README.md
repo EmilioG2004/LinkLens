@@ -13,7 +13,7 @@ LinkLens safely analyzes URL **strings without visiting them**. It downloads the
 Python 3.11 or 3.12 is recommended. From the repository root:
 
 ```bash
-python3.12 -m venv --system-site-packages .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pytest -q
@@ -27,13 +27,15 @@ The committed trained artifacts and measured fast-profile results make the dashb
 - **Project demo (3–5 minutes): TO RECORD AND LINK.** Use [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 - **Technical walkthrough (5–10 minutes): TO RECORD AND LINK.** Use [`docs/TECHNICAL_WALKTHROUGH.md`](docs/TECHNICAL_WALKTHROUGH.md).
 
-Do not replace these notices with links until both videos are recorded, checked for the required lengths, placed in `videos/` (or hosted at stable public URLs), and opened successfully.
+Place both recordings in `videos/` and link directly to them here after checking their lengths and access.
 
 ## Evaluation
 
 The verified preprocessing run started with 235,795 rows, removed 425 exact duplicates, found no conflicting labels or malformed/missing URLs, and retained 235,370 examples. The domain-grouped partitions contain 164,910 training rows (70.06%, 42.81% phishing), 35,124 validation rows (14.92%, 42.61% phishing), and 35,336 test rows (15.01%, 42.33% phishing), with zero registrable-domain overlap. The 73-character tokenizer was fit on training URLs only. These values come from [`data/processed/preprocessing_summary.json`](data/processed/preprocessing_summary.json).
 
-A completed **fast-profile** experiment trained on 20,000 URLs, selected on 5,000 validation URLs, and evaluated once on 5,000 label-blind-sampled test URLs; all test domain groups were unseen in training. Validation PR-AUC selected character TF-IDF logistic regression (validation PR-AUC 0.99886) as the recommended model. On test it achieved 99.62% accuracy, 0.99546 F1, 0.99872 PR-AUC, 0.07% false-positive rate, 0.81% false-negative rate, and 0.0169 ms/example. The hybrid produced the best test PR-AUC (0.99909), F1 0.99737, and zero false positives; the character CNN produced the best test F1 (0.99761). Neither replaces the validation-selected recommendation after looking at test outcomes. Full metrics and sample/configuration provenance are in [`results/model_comparison.csv`](results/model_comparison.csv), [`results/metrics.json`](results/metrics.json), and [`results/experiment_metadata.json`](results/experiment_metadata.json). The automated handoff check passed 53 tests plus 6 subtests and both Ruff gates; trained-artifact loading found all five models with no warnings, returned valid scores, the Streamlit health endpoint returned `ok`, and AppTest reported zero exceptions. The run used MPS; PyTorch warned that embedding backward is not fully deterministic there, so seeds provide best-effort repeatability and CPU is the stricter portable fallback. Latency is device-specific.
+A completed **fast-profile** experiment trained on 20,000 URLs and evaluated on 5,000 validation and 5,000 held-out test URLs. Character TF-IDF was selected on validation and reached **99.62% test accuracy** and **0.99872 average precision (AP)**. The hybrid reached **0.99909 AP**, and the character CNN led F1 at **0.99761**. The saved CSV column `pr_auc` contains scikit-learn average precision. [Model comparison](results/model_comparison.csv) · [Run metadata](results/experiment_metadata.json)
+
+A follow-up audit found that URL formatting alone reaches **99.58% accuracy** on the same sample. Among the 21 phishing URLs that share the legitimate formatting pattern, TF-IDF caught **5** and the hybrid caught **10** at the saved thresholds. On **3,572** eligible URLs from a pinned PhreshPhish test sample, TF-IDF reached **0.626 AP** and flagged **91.8% of benign URLs** using its threshold selected under a 0.1% PhiUSIIL validation false-positive budget. The result shows how poorly the original operating point transfers. [Robustness audit](results/robustness_audit.json) · [Experiment write-up](docs/EXPERIMENTS.md) · [CPU latency](results/cpu_latency.json)
 
 ![Fast-profile held-out model comparison](results/figures/model_comparison.png)
 

@@ -4,13 +4,13 @@ Last updated: December 8, 2026 (America/New_York)
 
 ## Outcome in progress
 
-LinkLens has a complete repository architecture, verified full-data preprocessing, implemented traditional/neural model stacks, a completed fast-profile experiment with serialized artifacts, visibly verified four-page inference UI, committed screenshots, and green automated quality gates. It is **not submission-complete** until the student reviews the final artifact, completes attribution/reflection, and records/links both videos. A full-profile run remains optional but would strengthen the research claim.
+The bundled fast-profile models are trained and usable together with a follow-up robustness audit. The audit identifies a PhiUSIIL formatting shortcut and measures how the frozen models perform on an independent PhreshPhish sample. The student still needs to review the work, complete attribution and reflection, and record and link both videos.
 
 ## Binding decisions
 
 - Course requirements are authoritative; Machine Learning self-assessment uses at most 15 selections and no double-counting.
 - UCI source `0=phishing`, `1=legitimate`; LinkLens consistently uses `1=phishing`.
-- Suspicious URLs are never resolved or visited. Only the official UCI ZIP is downloaded.
+- Dataset acquisition accesses the official UCI archive and the pinned PhreshPhish dataset shards. Scoring treats each URL as text.
 - Registrable-domain groups cannot cross partitions; learned transforms use training data.
 - Validation selects thresholds/configurations. Test membership is sampled without labels for subset profiles, and test metrics are computed once after choices freeze.
 - Scores are not presented as verified real-world probabilities.
@@ -30,8 +30,10 @@ LinkLens has a complete repository architecture, verified full-data preprocessin
 | Preprocessing tests | Verified | 7 passing focused tests after allocator regression fix |
 | ML core | Verified implementation | Majority, lexical, TF-IDF, CNN, hybrid, trainer, metrics, persistence; 20 focused tests passed in the implementation checkpoint |
 | Experiment framework | Fast run verified | 20k/5k/5k, MPS; comparison, tuning, 2×2 ablation, errors, figures, manifest |
+| Independent robustness audit | Verified | 3,572 externally sourced URLs after overlap exclusion; TF-IDF AP 0.626 and external FPR 91.84% at its frozen threshold |
+| Release isolation | Verified | Real five-model CPU smoke run published to custom roots and passed staged inference checks |
 | Application | Headless/artifact verification complete | All 5 models loaded without warnings; valid scores; recommended TF-IDF; health `ok`; AppTest 0 exceptions |
-| Quality gates | Verified at this handoff | 53 tests + 6 subtests passed; Ruff lint and format checks passed across 68 files |
+| Quality gates | Verified at this handoff | 69 tests plus 8 subtests passed in an isolated Python environment; Ruff lint and format checks passed |
 | Documentation | Complete draft | Required top-level docs, architecture/protocol/rubric/study/video materials; manual student/video fields remain |
 
 Rerun `python -m pytest -q`, Ruff check, and Ruff format check after any later change; the counts above describe this exact handoff state.
@@ -42,15 +44,15 @@ The first grouped allocator had no leakage but produced 41.01% phishing in train
 
 ## Immediate execution queue
 
-1. Run the full profile if time/compute permit; if so, replace fast metrics consistently.
-2. Confirm solo/partner status and complete the first-person attribution section.
-3. Record, verify, and link both videos; complete the official self-assessment template/reflection.
-4. Publish only when the student authorizes and the repository is submission-ready.
+1. Confirm solo or partner status and complete the first-person attribution section.
+2. Record, verify, and link both videos, including the external test result in the discussion.
+3. Complete the official self-assessment template and reflection, then submit the public repository URL on Gradescope.
+4. The full profile remains an optional training-scale comparison.
 
 ## Known limitations and risks
 
 - A 200-character cap can truncate long URLs.
-- Domain-grouped data from one public dataset may not represent future phishing campaigns or deployment prevalence.
+- The independent sample shows substantial false-alert drift. PhiUSIIL formatting and both datasets’ class balances limit operational generalization.
 - Shared hosting makes domain-group behavior different from ordinary private domains.
 - Logistic explanations operate in standardized feature space; neural occlusion is sensitivity, not causality.
 - Scores are not calibrated for real-world base rates.
@@ -70,5 +72,6 @@ The first grouped allocator had no leakage but produced 41.01% phishing in train
 - [ ] Copy evidence into the official Canvas self-assessment template (maximum 15 ML items).
 - [ ] Complete the required reflection.
 - [ ] Make a private ED post if using the documented late-submission path, if still applicable.
-- [ ] Publish the repository and submit its link on Gradescope.
+- [x] Publish the repository.
+- [ ] Submit its link on Gradescope.
 
