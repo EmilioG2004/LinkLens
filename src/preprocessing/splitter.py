@@ -1,7 +1,9 @@
 """Deterministic, registrable-domain-grouped dataset splitting.
 
-AI attribution: This file was generated with OpenAI Codex. Its repeated greedy
-search balances rows and both classes while making domain leakage impossible.
+AI attribution: This file was generated with OpenAI Codex and subsequently
+reworked after full-dataset evaluation exposed class drift in a greedy allocator.
+Its seeded randomized search balances rows and both classes while making domain
+leakage impossible.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ class SplitConfig:
     validation_ratio: float = 0.15
     test_ratio: float = 0.15
     random_seed: int = 42
-    search_trials: int = 12
+    search_trials: int = 1_024
 
     def __post_init__(self) -> None:
         ratios = (self.train_ratio, self.validation_ratio, self.test_ratio)
@@ -129,41 +131,34 @@ class DatasetSplitter:
         totals = np.asarray([stats["rows"].sum(), stats["positives"].sum()], dtype=np.float64)
         totals = np.concatenate([totals, [totals[0] - totals[1]]])
         targets = ratios[:, None] * totals[None, :]
+        vectors = np.column_stack(
+            (
+                stats["rows"].to_numpy(dtype=np.float64),
+                stats["positives"].to_numpy(dtype=np.float64),
+                (stats["rows"] - stats["positives"]).to_numpy(dtype=np.float64),
+            )
+        )
+        group_names = stats["domain_group"].astype(str).to_numpy()
         best_score = float("inf")
-        best_assignment: dict[str, str] | None = None
+        best_indices: np.ndarray | None = None
 
+        # Independent proportional assignment is unbiased for both row and class
+        # totals. Repeated seeded trials select the closest observed allocation.
+        # This avoids a greedy failure mode where the largest phishing-only
+        # hosting domains drifted systematically into the smaller partitions.
         for trial in range(self.config.search_trials):
             rng = np.random.default_rng(self.config.random_seed + trial)
-            working = stats.copy()
-            working["jitter"] = rng.random(len(working))
-            working = working.sort_values(
-                ["rows", "jitter"], ascending=[False, True], kind="stable"
-            )
-            observed = np.zeros((3, 3), dtype=np.float64)
-            assignment: dict[str, str] = {}
+            indices = rng.choice(3, size=len(stats), p=ratios)
+            missing = set(range(3)) - set(indices.tolist())
+            for partition_index in sorted(missing):
+                donor_counts = np.bincount(indices, minlength=3)
+                donor = int(np.argmax(donor_counts))
+                donor_positions = np.flatnonzero(indices == donor)
+                sizes = vectors[donor_positions, 0]
+                smallest = donor_positions[sizes == sizes.min()]
+                indices[int(rng.choice(smallest))] = partition_index
 
-            rows = list(working.itertuples(index=False))
-            for position, group in enumerate(rows):
-                vector = np.asarray(
-                    [group.rows, group.positives, group.rows - group.positives],
-                    dtype=np.float64,
-                )
-                empty = [index for index in range(3) if observed[index, 0] == 0]
-                remaining = len(rows) - position
-                candidates = empty if remaining <= len(empty) else list(range(3))
-                candidate_scores: list[tuple[float, float, int]] = []
-                for index in candidates:
-                    proposed = observed.copy()
-                    proposed[index] += vector
-                    normalized_error = (proposed - targets) / np.maximum(targets, 1.0)
-                    score = float(
-                        np.square(normalized_error[:, 0]).sum()
-                        + 0.5 * np.square(normalized_error[:, 1:]).sum()
-                    )
-                    candidate_scores.append((score, float(rng.random()), index))
-                selected = min(candidate_scores)[2]
-                observed[selected] += vector
-                assignment[str(group.domain_group)] = self._NAMES[selected]
+            observed = np.vstack([vectors[indices == index].sum(axis=0) for index in range(3)])
 
             final_error = (observed - targets) / np.maximum(targets, 1.0)
             final_score = float(
@@ -171,8 +166,11 @@ class DatasetSplitter:
             )
             if final_score < best_score:
                 best_score = final_score
-                best_assignment = assignment
+                best_indices = indices.copy()
 
-        if best_assignment is None:  # pragma: no cover - guarded by config validation
+        if best_indices is None:  # pragma: no cover - guarded by config validation
             raise AssertionError("split search did not produce an assignment")
-        return best_assignment
+        return {
+            group_name: self._NAMES[int(partition_index)]
+            for group_name, partition_index in zip(group_names, best_indices, strict=True)
+        }

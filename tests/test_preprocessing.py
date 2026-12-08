@@ -109,7 +109,7 @@ def _grouped_frame(groups: int = 60) -> pd.DataFrame:
 
 def test_grouped_split_is_deterministic_balanced_and_domain_disjoint() -> None:
     frame = _grouped_frame()
-    splitter = DatasetSplitter(SplitConfig(random_seed=11, search_trials=24))
+    splitter = DatasetSplitter(SplitConfig(random_seed=11, search_trials=64))
     first = splitter.split(frame)
     second = splitter.split(frame)
     first.assert_domain_disjoint()
@@ -121,6 +121,28 @@ def test_grouped_split_is_deterministic_balanced_and_domain_disjoint() -> None:
     assert summary["test"]["ratio"] == pytest.approx(0.15, abs=0.05)
     for name in ("train", "validation", "test"):
         assert summary[name]["phishing_rate"] == pytest.approx(0.5, abs=0.12)
+
+
+def test_grouped_split_balances_large_single_class_domain_groups() -> None:
+    """Regression test for class drift found in the first full-data split."""
+
+    rows = []
+    for group_index in range(240):
+        label = int(group_index < 40)
+        group_size = 25 + group_index % 9 if label else 2 + group_index % 3
+        rows.extend(
+            {
+                "url": f"https://host{item}.domain{group_index}.example/{item}",
+                "label": label,
+                "domain_group": f"domain{group_index}.example",
+            }
+            for item in range(group_size)
+        )
+    frame = pd.DataFrame(rows)
+    global_rate = float(frame["label"].mean())
+    splits = DatasetSplitter(SplitConfig(random_seed=19, search_trials=256)).split(frame)
+    for partition in (splits.train, splits.validation, splits.test):
+        assert float(partition["label"].mean()) == pytest.approx(global_rate, abs=0.06)
 
 
 def test_dataset_manager_persists_machine_readable_evidence(tmp_path) -> None:
