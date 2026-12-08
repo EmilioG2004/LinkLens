@@ -17,3 +17,8 @@ models/checkpoints/*
 *.log
 exports/
 
+# Course handouts and the empty nested checkout metadata are kept local.
+LinkLens_Master_Prompt.md
+LinkLens_Course_Requirements.md
+/LinkLens/
+
