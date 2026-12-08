@@ -17,6 +17,8 @@ ExperimentProfile = Literal["smoke", "fast", "full"]
 class ExperimentConfig:
     """All choices needed to reproduce one controlled experiment run."""
 
+    profile: str = "custom"
+    generation_id: str | None = None
     data_directory: Path = Path("data/processed")
     output_directory: Path = Path("results")
     checkpoint_directory: Path = Path("models/checkpoints")
@@ -113,7 +115,7 @@ class ExperimentConfig:
         }
         if profile not in presets:
             raise ValueError(f"unknown experiment profile: {profile}")
-        return cls(**{**presets[profile], **overrides})
+        return cls(**{"profile": profile, **presets[profile], **overrides})
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)

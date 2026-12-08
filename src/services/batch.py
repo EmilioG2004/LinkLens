@@ -21,6 +21,7 @@ from .contracts import (
 from .prediction import PredictionService
 
 _DANGEROUS_SPREADSHEET_PREFIXES = ("=", "+", "-", "@")
+_CSV_FIELD_LIMIT = csv.field_size_limit()
 
 
 def safe_spreadsheet_cell(value: object) -> str:
@@ -58,11 +59,17 @@ class BatchProcessor:
             text = payload.decode("utf-8-sig")
         except UnicodeDecodeError as exc:
             raise BatchInputError("CSV must use UTF-8 encoding.") from exc
-        reader = csv.DictReader(StringIO(text, newline=""))
-        if not reader.fieldnames:
-            raise BatchInputError("CSV must include a header row.")
-        column = self._find_url_column(reader.fieldnames)
-        records = list(reader)
+        reader = csv.DictReader(StringIO(text, newline=""), strict=True)
+        try:
+            if not reader.fieldnames:
+                raise BatchInputError("CSV must include a header row.")
+            column = self._find_url_column(reader.fieldnames)
+            records = list(reader)
+        except csv.Error as exc:
+            raise BatchInputError(
+                "CSV could not be parsed. Check that quotes are balanced and keep "
+                f"each field under {_CSV_FIELD_LIMIT:,} characters."
+            ) from exc
         if len(records) > self.max_rows:
             raise BatchInputError(f"CSV exceeds the {self.max_rows:,}-row limit.")
         if not records:

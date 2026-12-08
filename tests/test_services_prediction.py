@@ -21,6 +21,7 @@ from src.services import (
     TraditionalURLPredictor,
     URLValidator,
     derive_lexical_indicators,
+    score_to_risk,
 )
 
 
@@ -131,6 +132,28 @@ class PredictionServiceTests(unittest.TestCase):
         indicators = derive_lexical_indicators({"has_percent_encoding": 1.0, "uses_https": 0.0})
         self.assertTrue(any("percent-encoded" in item for item in indicators))
         self.assertTrue(any("HTTP rather than HTTPS" in item for item in indicators))
+
+    def test_risk_band_cannot_contradict_model_threshold_verdict(self) -> None:
+        service = PredictionService(
+            {"sensitive": _Predictor(0.3)},
+            thresholds={"sensitive": 0.2},
+            clock=_Clock(),
+        )
+        result = service.scan("https://example.com")
+        self.assertEqual(result.predicted_label, "phishing")
+        self.assertEqual(result.risk_category, "High")
+        self.assertIn(score_to_risk(0.19, 0.2), {"Low", "Elevated"})
+        self.assertIn(score_to_risk(0.2, 0.2), {"High", "Critical"})
+
+    def test_threshold_relative_risk_mapping_validates_inputs(self) -> None:
+        self.assertEqual(score_to_risk(0.1, 0.8), "Low")
+        self.assertEqual(score_to_risk(0.7, 0.8), "Elevated")
+        self.assertEqual(score_to_risk(0.3, 0.2), "High")
+        self.assertEqual(score_to_risk(0.9, 0.2), "Critical")
+        with self.assertRaises(ValueError):
+            score_to_risk(1.1, 0.5)
+        with self.assertRaises(ValueError):
+            score_to_risk(0.5, -0.1)
 
 
 class AdapterTests(unittest.TestCase):

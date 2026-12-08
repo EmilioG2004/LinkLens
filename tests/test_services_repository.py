@@ -56,10 +56,38 @@ class ModelRepositoryTests(unittest.TestCase):
 
     def test_missing_manifest_degrades_without_mock_model(self) -> None:
         with TemporaryDirectory() as directory:
-            loaded = ModelRepository(directory).load()
+            root = Path(directory)
+            (root / "lexical_scaler.joblib").write_bytes(b"an undeclared artifact")
+            loaded = ModelRepository(root).load()
             self.assertEqual(loaded.models, {})
             self.assertIsNone(loaded.recommended_model)
-            self.assertTrue(loaded.warnings)
+            self.assertEqual(loaded.warnings, ("No model manifest was found.",))
+
+    def test_loads_release_and_catalog_from_same_pointer(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            release = root / "releases" / "trial"
+            release.mkdir(parents=True)
+            results = root / "results" / "trial"
+            results.mkdir(parents=True)
+            (release / "model.fake").touch()
+            (release / "manifest.json").write_text(
+                json.dumps(
+                    {"models": [{"name": "trial", "format": "fake", "artifact": "model.fake"}]}
+                )
+            )
+            (root / "current.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "manifest": "releases/trial/manifest.json",
+                        "results": "results/trial",
+                    }
+                )
+            )
+            repository = ModelRepository(root, loaders={"fake": lambda path, _: path})
+            self.assertEqual(repository.resolve_release().results_directory, results.resolve())
+            self.assertEqual(repository.load().models["trial"], (release / "model.fake").resolve())
 
 
 if __name__ == "__main__":

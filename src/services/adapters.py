@@ -6,32 +6,48 @@ be reviewed and understood by the submitting student before submission.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
+
+import numpy as np
+import torch
+from numpy.typing import NDArray
+
+from src.preprocessing import URLFeatureExtractor
 
 
 class TraditionalURLPredictor:
-    """Adapt LinkLens scikit-learn classifiers to one-URL score inference."""
+    """Adapt a fitted scikit-learn classifier for both single and bulk scoring."""
 
-    def __init__(self, classifier: Any, feature_extractor: Any) -> None:
+    def __init__(self, classifier: Any, feature_extractor: Any | None = None) -> None:
         self.classifier = classifier
-        self.feature_extractor = feature_extractor
-        model_name = str(getattr(classifier, "model_name", ""))
-        self._uses_lexical_matrix = model_name == "lexical_logistic_regression" or hasattr(
-            classifier, "feature_contributions"
-        )
+        self.extractor = feature_extractor or URLFeatureExtractor()
+
+    @property
+    def _uses_lexical_matrix(self) -> bool:
+        return hasattr(self.classifier, "feature_contributions")
+
+    def predict_scores(self, urls: Iterable[str]) -> NDArray[np.float64]:
+        values = list(urls)
+        if not values:
+            return np.empty(0, dtype=np.float64)
+        inputs = self.extractor.transform(values) if self._uses_lexical_matrix else values
+        return np.asarray(self.classifier.predict_scores(inputs), dtype=np.float64)
 
     def predict_score(self, url: str) -> float:
-        inputs = self.feature_extractor.transform([url]) if self._uses_lexical_matrix else [url]
-        return float(self.classifier.predict_scores(inputs)[0])
+        return float(self.predict_scores([url])[0])
 
     def explain(self, url: str) -> Mapping[str, float]:
-        if not self._uses_lexical_matrix or not hasattr(self.classifier, "feature_contributions"):
+        if not self._uses_lexical_matrix:
             return {}
-        matrix = self.feature_extractor.transform([url])
+        matrix = self.extractor.transform([url])
         contributions = self.classifier.feature_contributions(matrix)[0]
-        names = self.feature_extractor.get_feature_names_out()
+        names = self.extractor.get_feature_names_out()
         return {str(name): float(value) for name, value in zip(names, contributions, strict=True)}
+
+
+class LexicalURLPredictor(TraditionalURLPredictor):
+    """Named adapter kept for compatibility with bundled lexical artifacts."""
 
 
 class NeuralURLPredictor:
@@ -44,34 +60,36 @@ class NeuralURLPredictor:
         *,
         feature_extractor: Any | None = None,
         feature_scaler: Any | None = None,
+        model_name: str = "neural_classifier",
     ) -> None:
-        self.model = model
+        self.model = model.eval()
         self.tokenizer = tokenizer
         self.feature_extractor = feature_extractor
         self.feature_scaler = feature_scaler
+        self.model_name = model_name
+        self.requires_lexical = bool(
+            getattr(getattr(model, "config", None), "use_lexical_branch", False)
+        )
+        if self.requires_lexical and (feature_extractor is None or feature_scaler is None):
+            raise ValueError("Hybrid inference requires a feature extractor and fitted scaler.")
+
+    def predict_scores(self, urls: Iterable[str]) -> NDArray[np.float64]:
+        values = list(urls)
+        if not values:
+            return np.empty(0, dtype=np.float64)
+        parameter = next(self.model.parameters(), None)
+        device = parameter.device if parameter is not None else torch.device("cpu")
+        token_values = self.tokenizer.transform(values)
+        tokens = torch.as_tensor(token_values, dtype=torch.long, device=device)
+        with torch.inference_mode():
+            if self.requires_lexical:
+                raw = self.feature_extractor.transform(values)
+                scaled = self.feature_scaler.transform(raw)
+                features = torch.as_tensor(scaled, dtype=torch.float32, device=device)
+                logits = self.model(tokens, features)
+            else:
+                logits = self.model(tokens)
+            return torch.sigmoid(logits.reshape(-1)).cpu().numpy().astype(np.float64)
 
     def predict_score(self, url: str) -> float:
-        import torch
-
-        try:
-            device = next(self.model.parameters()).device
-        except StopIteration:
-            device = torch.device("cpu")
-        token_values = self.tokenizer.transform([url])
-        tokens = torch.as_tensor(token_values, dtype=torch.long, device=device)
-        requires_lexical = bool(
-            getattr(getattr(self.model, "config", None), "use_lexical_branch", False)
-        )
-        features = None
-        if requires_lexical:
-            if self.feature_extractor is None:
-                raise RuntimeError("Hybrid inference requires the lexical feature extractor.")
-            values = self.feature_extractor.transform([url])
-            if self.feature_scaler is not None:
-                values = self.feature_scaler.transform(values)
-            features = torch.as_tensor(values, dtype=torch.float32, device=device)
-        self.model.eval()
-        with torch.inference_mode():
-            logits = self.model(tokens, features) if requires_lexical else self.model(tokens)
-            score = torch.sigmoid(logits.reshape(-1)[0])
-        return float(score.detach().cpu())
+        return float(self.predict_scores([url])[0])

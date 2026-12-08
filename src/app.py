@@ -19,7 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 import streamlit as st
 
-from src.services import AppContext, build_app_context
+from src.services import AppContext, ModelRepository, build_app_context
 from src.ui import (
     ResultCatalog,
     apply_theme,
@@ -31,10 +31,10 @@ from src.ui import (
 
 
 @st.cache_resource(show_spinner="Loading trained LinkLens models…")
-def load_context() -> AppContext:
+def load_context(checkpoint_directory: Path) -> AppContext:
     """Cache trusted model resources, never user-submitted URL values."""
 
-    return build_app_context(PROJECT_ROOT)
+    return build_app_context(PROJECT_ROOT, checkpoint_directory)
 
 
 def main() -> None:
@@ -47,8 +47,16 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
     apply_theme(st)
-    context = load_context()
-    catalog = ResultCatalog(PROJECT_ROOT / "results")
+    results_root = PROJECT_ROOT / "results"
+    try:
+        release = ModelRepository(PROJECT_ROOT / "models" / "checkpoints").resolve_release(
+            results_root
+        )
+    except (OSError, ValueError):
+        st.error("LinkLens could not open the published experiment release.")
+        return
+    context = load_context(release.manifest_path.parent)
+    catalog = ResultCatalog(release.results_directory or results_root)
 
     with st.sidebar:
         st.markdown("## 🔎 LinkLens")

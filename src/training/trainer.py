@@ -225,12 +225,7 @@ def load_checkpoint(
     """Load a saved state into an explicitly constructed model instance."""
 
     target_device = detect_device() if device is None else torch.device(device)
-    try:
-        checkpoint = torch.load(Path(path), map_location=target_device, weights_only=False)
-    except TypeError:  # Compatibility with PyTorch versions before weights_only.
-        checkpoint = torch.load(Path(path), map_location=target_device)
-    if "model_state_dict" not in checkpoint:
-        raise ValueError("checkpoint is missing model_state_dict")
+    checkpoint = _read_checkpoint(path, target_device)
     model.load_state_dict(checkpoint["model_state_dict"], strict=strict)
     model.to(target_device)
     model.eval()
@@ -247,10 +242,7 @@ def restore_model_from_checkpoint(
     from src.classifiers.factory import ModelFactory
 
     target_device = detect_device() if device is None else torch.device(device)
-    try:
-        checkpoint = torch.load(Path(path), map_location=target_device, weights_only=False)
-    except TypeError:  # Compatibility with PyTorch versions before weights_only.
-        checkpoint = torch.load(Path(path), map_location=target_device)
+    checkpoint = _read_checkpoint(path, target_device)
     model_type_by_class = {
         "CharacterCNN": "character_cnn",
         "HybridClassifier": "hybrid",
@@ -264,3 +256,12 @@ def restore_model_from_checkpoint(
     model.to(target_device)
     model.eval()
     return model, checkpoint
+
+
+def _read_checkpoint(path: str | Path, device: torch.device) -> dict[str, Any]:
+    checkpoint = torch.load(Path(path), map_location=device, weights_only=True)
+    if not isinstance(checkpoint, dict) or checkpoint.get("checkpoint_schema_version") != 1:
+        raise ValueError("Unsupported neural checkpoint schema.")
+    if not isinstance(checkpoint.get("model_state_dict"), dict):
+        raise ValueError("Checkpoint is missing a model state dictionary.")
+    return checkpoint

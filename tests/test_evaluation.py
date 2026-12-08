@@ -39,6 +39,14 @@ def test_threshold_is_selected_from_validation_scores() -> None:
     assert selection.f1 == pytest.approx(1.0)
 
 
+def test_single_class_slice_does_not_report_missing_error_rate_as_zero() -> None:
+    positives = compute_binary_metrics([1], [0.9])
+    negatives = compute_binary_metrics([0], [0.1])
+    assert np.isnan(positives.false_positive_rate)
+    assert np.isnan(negatives.false_negative_rate)
+    assert positives.false_negative_rate == negatives.false_positive_rate == 0.0
+
+
 def test_vectorized_threshold_matches_brute_force_tie_break() -> None:
     labels = np.asarray([0, 1, 1, 0, 1, 0, 1, 0])
     scores = np.asarray([0.1, 0.8, 0.8, 0.4, 0.5, 0.5, 0.2, 0.9])

@@ -25,6 +25,13 @@ models/checkpoints/*
 !models/checkpoints/character_tfidf_logistic_regression.joblib
 !models/checkpoints/character_cnn.pt
 !models/checkpoints/hybrid.pt
+results/.staging/
+results/runs/
+results/smoke/
+results/full/
+results/audit_reproduction/
+models/checkpoints-smoke/
+models/checkpoints-full/
 *.log
 exports/
 

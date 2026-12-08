@@ -79,16 +79,26 @@ def derive_lexical_indicators(features: Mapping[str, float]) -> tuple[str, ...]:
     return tuple(indicators)
 
 
-def score_to_risk(score: float) -> str:
-    """Map an uncalibrated score to a descriptive triage band."""
+def score_to_risk(score: float, threshold: float = 0.5) -> str:
+    """Map an uncalibrated score to a threshold-relative triage band.
 
-    if score < 0.35:
-        return "Low"
-    if score < 0.65:
-        return "Elevated"
-    if score < 0.85:
-        return "High"
-    return "Critical"
+    The validation-selected decision threshold separates non-alert bands
+    (``Low``/``Elevated``) from alert bands (``High``/``Critical``). Within
+    each side, the midpoint to the nearest score boundary distinguishes the
+    weaker and stronger band. This keeps the displayed risk consistent with
+    the model verdict without presenting the score as a calibrated probability.
+    """
+
+    if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+        raise ValueError("score must be finite and between 0 and 1 inclusive")
+    if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold must be finite and between 0 and 1 inclusive")
+    if score < threshold:
+        return "Low" if score < threshold / 2 else "Elevated"
+    if threshold == 1.0:
+        return "Critical"
+    upper_midpoint = threshold + (1.0 - threshold) / 2
+    return "High" if score < upper_midpoint else "Critical"
 
 
 class PredictionService:
@@ -225,7 +235,7 @@ class PredictionService:
             model_name=name,
             phishing_score=score,
             predicted_label="phishing" if score >= threshold else "legitimate",
-            risk_category=score_to_risk(score),
+            risk_category=score_to_risk(score, threshold),
             threshold=threshold,
             latency_ms=latency_ms,
             lexical_indicators=derive_lexical_indicators(features),

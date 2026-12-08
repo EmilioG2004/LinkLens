@@ -33,6 +33,14 @@ class LoadedModelSet:
     warnings: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class PublishedRelease:
+    """Model and result paths resolved from one read of the release pointer."""
+
+    manifest_path: Path
+    results_directory: Path | None
+
+
 class ModelRepository:
     """Load explicitly declared local artifacts through pluggable loaders.
 
@@ -52,45 +60,53 @@ class ModelRepository:
         root: str | Path,
         *,
         loaders: Mapping[str, ArtifactLoader] | None = None,
-        discover_joblib: bool = True,
     ) -> None:
         self.root = Path(root).resolve()
         self.manifest_path = self.root / "manifest.json"
         self._loaders: dict[str, ArtifactLoader] = {"joblib": _load_joblib}
         self._loaders.update(loaders or {})
-        self._discover_joblib = discover_joblib
 
-    def load(self) -> LoadedModelSet:
+    def resolve_release(self, default_results_directory: Path | None = None) -> PublishedRelease:
+        """Resolve an immutable release or the bundled legacy manifest."""
+
+        pointer = self.root / "current.json"
+        if not pointer.exists():
+            return PublishedRelease(self.manifest_path, default_results_directory)
+        payload = json.loads(pointer.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise ValueError("Unsupported release pointer.")
+        manifest = payload.get("manifest")
+        results = payload.get("results")
+        if (
+            not isinstance(manifest, str)
+            or not manifest
+            or not isinstance(results, str)
+            or not results
+        ):
+            raise ValueError("Release pointer is missing model or results paths.")
+        manifest_path = self._resolve_artifact(self.root, manifest)
+        results_path = (self.root / results).resolve()
+        if not manifest_path.is_file() or not results_path.is_dir():
+            raise ValueError("Release pointer refers to an incomplete release.")
+        return PublishedRelease(manifest_path, results_path)
+
+    def load(self, release: PublishedRelease | None = None) -> LoadedModelSet:
         """Load available models, reporting artifact problems without fabrication."""
 
         warnings: list[str] = []
-        if self.manifest_path.exists():
-            try:
-                payload = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
-                return LoadedModelSet({}, {}, None, (f"Invalid model manifest: {exc}",))
-            entries = payload.get("models", [])
-            recommended = payload.get("recommended_model")
-            if not isinstance(entries, list):
-                return LoadedModelSet({}, {}, None, ("Model manifest 'models' must be a list.",))
-        elif self._discover_joblib and self.root.exists():
-            entries = [
-                {"name": path.stem, "artifact": path.name, "format": "joblib"}
-                for path in sorted(self.root.glob("*.joblib"))
-            ]
-            recommended = None
-            if entries:
-                warnings.append(
-                    "No manifest found; discovered joblib artifacts without validated metadata."
-                )
-            else:
-                return LoadedModelSet(
-                    {}, {}, None, ("No model manifest or trained artifacts were found.",)
-                )
-        else:
-            return LoadedModelSet(
-                {}, {}, None, ("No model manifest or trained artifacts were found.",)
-            )
+        try:
+            release = release or self.resolve_release()
+            if not release.manifest_path.is_file():
+                return LoadedModelSet({}, {}, None, ("No model manifest was found.",))
+            payload = json.loads(release.manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return LoadedModelSet({}, {}, None, (f"Invalid model release: {exc}",))
+        if not isinstance(payload, dict) or payload.get("schema_version", 1) != 1:
+            return LoadedModelSet({}, {}, None, ("Unsupported model manifest.",))
+        entries = payload.get("models", [])
+        recommended = payload.get("recommended_model")
+        if not isinstance(entries, list):
+            return LoadedModelSet({}, {}, None, ("Model manifest 'models' must be a list.",))
 
         models: dict[str, Any] = {}
         thresholds: dict[str, float] = {}
@@ -109,7 +125,7 @@ class ModelRepository:
                 warnings.append(f"Skipped {name}: unsupported artifact format '{artifact_format}'.")
                 continue
             try:
-                path = self._resolve_artifact(artifact)
+                path = self._resolve_artifact(release.manifest_path.parent, artifact)
                 if not path.is_file():
                     raise FileNotFoundError(path.name)
                 model = loader(path, entry)
@@ -122,16 +138,19 @@ class ModelRepository:
             models[name] = model
             thresholds[name] = threshold
 
-        if recommended not in models:
+        if not isinstance(recommended, str) or recommended not in models:
             if recommended is not None:
                 warnings.append("Recommended model was unavailable; using the first loaded model.")
             recommended = next(iter(models), None)
         return LoadedModelSet(models, thresholds, recommended, tuple(warnings))
 
-    def _resolve_artifact(self, artifact: str) -> Path:
-        path = (self.root / artifact).resolve()
+    @staticmethod
+    def _resolve_artifact(root: Path, artifact: str) -> Path:
+        if Path(artifact).is_absolute():
+            raise ValueError("artifact path must be relative to the checkpoint directory")
+        path = (root / artifact).resolve()
         try:
-            path.relative_to(self.root)
+            path.relative_to(root)
         except ValueError as exc:
             raise ValueError("artifact path escapes the checkpoint directory") from exc
         return path

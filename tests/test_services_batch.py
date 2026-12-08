@@ -5,6 +5,7 @@ AI attribution: this test module was generated with OpenAI Codex assistance.
 
 from __future__ import annotations
 
+import csv
 import unittest
 
 from src.services import BatchInputError, BatchProcessor, PredictionService
@@ -47,6 +48,22 @@ class BatchProcessorTests(unittest.TestCase):
             self.processor.analyze_csv(b"address\nhttps://example.com\n")
         with self.assertRaises(BatchInputError):
             self.processor.analyze_csv(b"url\n")
+
+    def test_malformed_or_excessively_long_csv_field_has_actionable_error(self) -> None:
+        limit = csv.field_size_limit()
+        processor = BatchProcessor(
+            PredictionService({"model": _Predictor()}), max_bytes=limit + 1_000
+        )
+        cases = (
+            b'url\n"https://example.com\n',
+            b"url\n" + b"a" * (limit + 1) + b"\n",
+        )
+        for payload in cases:
+            with (
+                self.subTest(size=len(payload)),
+                self.assertRaisesRegex(BatchInputError, "quotes are balanced.*each field under"),
+            ):
+                processor.analyze_csv(payload)
 
 
 if __name__ == "__main__":

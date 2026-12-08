@@ -21,6 +21,10 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("--profile", choices=("smoke", "fast", "full"), default="fast")
+    parser.add_argument(
+        "--generation-id",
+        help="Optional immutable release identifier; auto-generated when omitted.",
+    )
     parser.add_argument("--data-directory", type=Path, default=Path("data/processed"))
     parser.add_argument("--output-directory", type=Path, default=Path("results"))
     parser.add_argument("--checkpoint-directory", type=Path, default=Path("models/checkpoints"))
@@ -47,6 +51,7 @@ def config_from_args(args: argparse.Namespace) -> ExperimentConfig:
         "data_directory": args.data_directory,
         "output_directory": args.output_directory,
         "checkpoint_directory": args.checkpoint_directory,
+        "generation_id": args.generation_id,
         "device": args.device,
         "seed": args.seed,
         "run_neural": not args.baselines_only,
@@ -72,8 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     config = config_from_args(args)
     result = ExperimentRunner(config).run()
     print(f"Recommended model (selected on validation): {result.recommended_model}")
+    print(f"Published generation: {result.generation_id}")
     print(f"Models evaluated on held-out test: {result.model_count}")
     print(f"Comparison: {result.model_comparison_path}")
     print(f"Metrics: {result.metrics_path}")
     print(f"Application manifest: {result.manifest_path}")
+    print(f"Atomic release pointer: {result.pointer_path}")
     return 0

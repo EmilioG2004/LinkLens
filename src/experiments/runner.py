@@ -8,6 +8,7 @@ student. It never contacts URLs contained in the dataset.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,8 +29,10 @@ from src.classifiers import (
     MajorityClassifier,
     TfidfClassifier,
 )
+from src.config import PROJECT_ROOT
 from src.evaluation import EvaluationResult, ModelEvaluator, save_json, select_f1_threshold
 from src.preprocessing import CharacterTokenizer, URLFeatureExtractor
+from src.services.adapters import LexicalURLPredictor, NeuralURLPredictor
 from src.training import (
     ModelTrainer,
     TrainingConfig,
@@ -58,18 +61,22 @@ from .plotting import (
     plot_model_comparison,
     plot_training_curves,
 )
-from .predictors import LexicalURLPredictor, NeuralURLPredictor
+from .release import ReleaseLayout, experiment_provenance
 
 
 @dataclass(frozen=True, slots=True)
 class ExperimentRunResult:
     """Small handoff object pointing to the evidence created by a run."""
 
+    generation_id: str
     recommended_model: str
+    result_directory: Path
+    checkpoint_directory: Path
     model_comparison_path: Path
     metrics_path: Path
     manifest_path: Path
     metadata_path: Path
+    pointer_path: Path
     model_count: int
 
 
@@ -89,20 +96,51 @@ class ExperimentRunner:
 
     def __init__(self, config: ExperimentConfig) -> None:
         self.config = config
-        self.output = config.output_directory
+        self.output_root = config.output_directory
+        self.checkpoint_root = config.checkpoint_directory
+        self.output = self.output_root
         self.figures = self.output / "figures"
-        self.checkpoints = config.checkpoint_directory
+        self.checkpoints = self.checkpoint_root
         self.device = detect_device(config.device)
         self.extractor = URLFeatureExtractor()
 
     def run(self) -> ExperimentRunResult:
-        """Execute one experiment without using test metrics for any choice."""
+        """Stage, validate, and atomically publish one immutable generation."""
+
+        layout = ReleaseLayout.from_config(self.config)
+        layout.prepare()
+        self.output = layout.staged_results
+        self.figures = self.output / "figures"
+        self.checkpoints = layout.staged_checkpoints
+        try:
+            staged = self._run_staged(layout)
+            self._validate_staged_release(layout, expected_models=staged.model_count)
+            layout.publish()
+        except BaseException as exc:
+            layout.record_failure(exc)
+            raise
+
+        def published_result(path: Path) -> Path:
+            return layout.final_results / path.relative_to(layout.staged_results)
+
+        return ExperimentRunResult(
+            generation_id=layout.generation_id,
+            recommended_model=staged.recommended_model,
+            result_directory=layout.final_results,
+            checkpoint_directory=layout.final_checkpoints,
+            model_comparison_path=published_result(staged.model_comparison_path),
+            metrics_path=published_result(staged.metrics_path),
+            manifest_path=layout.final_checkpoints / "manifest.json",
+            metadata_path=published_result(staged.metadata_path),
+            pointer_path=layout.pointer_path,
+            model_count=staged.model_count,
+        )
+
+    def _run_staged(self, layout: ReleaseLayout) -> ExperimentRunResult:
+        """Execute into private staging paths without changing the active release."""
 
         set_reproducible_seed(self.config.seed)
-        self.output.mkdir(parents=True, exist_ok=True)
         self.figures.mkdir(parents=True, exist_ok=True)
-        self.checkpoints.mkdir(parents=True, exist_ok=True)
-        self._clean_previous_outputs()
         frames = load_experiment_frames(
             self.config.data_directory,
             train_limit=self.config.train_limit,
@@ -110,6 +148,10 @@ class ExperimentRunner:
             test_limit=self.config.test_limit,
             seed=self.config.seed,
         )
+        provenance = experiment_provenance(self.config, frames)
+        resolved_config = self.config.to_dict()
+        resolved_config["generation_id"] = layout.generation_id
+        save_json(resolved_config, self.output / "run_config.json")
         train_urls = frames.train["url"].astype(str).tolist()
         validation_urls = frames.validation["url"].astype(str).tolist()
         train_labels = frames.train["label"].to_numpy(dtype=np.int64)
@@ -270,6 +312,10 @@ class ExperimentRunner:
             if self.config.run_ablation:
                 ablation_table = self._run_ablation(tokenizer, datasets)
 
+        # Freeze the application recommendation from validation before any test
+        # labels, scores, metrics, or figures are computed.
+        recommended = self._select_recommended(validation_results)
+
         # All selection is now frozen. Test labels were previously checked only for
         # column presence; test-derived counts, metrics, and plots begin here.
         frames.assert_valid(check_test_labels=True)
@@ -310,30 +356,31 @@ class ExperimentRunner:
                 application_predictors[name] = NeuralURLPredictor(
                     neural_run.model,
                     tokenizer,
-                    scaler=scaler if neural_run.uses_lexical_features else None,
-                    extractor=self.extractor,
+                    feature_scaler=scaler if neural_run.uses_lexical_features else None,
+                    feature_extractor=self.extractor,
                     model_name=name,
                 )
 
-        recommended = self._select_recommended(validation_results)
         tokenizer.save(self.checkpoints / "character_tokenizer.json")
         joblib.dump(scaler, self.checkpoints / "lexical_scaler.joblib")
-        for name, predictor in application_predictors.items():
+        for name in application_predictors:
             if name in neural_runs:
                 entry: dict[str, Any] = {
                     "name": name,
                     "artifact": neural_runs[name].checkpoint.name,
                     "format": "neural_checkpoint",
                     "threshold": thresholds[name],
-                    "tokenizer": "models/checkpoints/character_tokenizer.json",
+                    "tokenizer": "character_tokenizer.json",
                     "validation_pr_auc": validation_results[name].metrics.pr_auc,
                 }
                 if neural_runs[name].uses_lexical_features:
-                    entry["scaler"] = "models/checkpoints/lexical_scaler.joblib"
+                    entry["scaler"] = "lexical_scaler.joblib"
                 manifest_entries.append(entry)
             else:
                 artifact = f"{name}.joblib"
-                joblib.dump(predictor, self.checkpoints / artifact)
+                # Persist the portable classifier itself. Shared service adapters
+                # reconstruct raw-URL inference without pickling runner internals.
+                joblib.dump(traditional_models[name][0], self.checkpoints / artifact)
                 manifest_entries.append(
                     {
                         "name": name,
@@ -380,6 +427,7 @@ class ExperimentRunner:
         edge_cases.to_csv(self.output / "edge_case_analysis.csv", index=False)
 
         metrics_payload = {
+            "generation_id": layout.generation_id,
             "recommended_model": recommended,
             "selection_split": "validation",
             "models": {
@@ -413,8 +461,10 @@ class ExperimentRunner:
         )
         metadata_path = save_json(
             {
-                "config": self.config.to_dict(),
+                "generation_id": layout.generation_id,
+                "config": resolved_config,
                 "device": str(self.device),
+                "provenance": provenance,
                 "sample_membership": frames.summary(),
                 "feature_names": list(self.extractor.feature_names),
                 "feature_count": len(self.extractor.feature_names),
@@ -425,6 +475,7 @@ class ExperimentRunner:
                 },
                 "selection_protocol": {
                     "thresholds_and_hyperparameters": "validation only",
+                    "ranking": "validation PR-AUC, then F1, then stable model name",
                     "test_use": (
                         "membership sampled without labels; metrics computed once "
                         "after choices were frozen"
@@ -438,6 +489,8 @@ class ExperimentRunner:
         manifest_path = save_json(
             {
                 "schema_version": 1,
+                "generation_id": layout.generation_id,
+                "created_at_utc": layout.created_at_utc,
                 "recommended_model": recommended,
                 "models": manifest_entries,
             },
@@ -469,13 +522,54 @@ class ExperimentRunner:
             )
 
         return ExperimentRunResult(
+            generation_id=layout.generation_id,
             recommended_model=recommended,
+            result_directory=layout.staged_results,
+            checkpoint_directory=layout.staged_checkpoints,
             model_comparison_path=comparison_path,
             metrics_path=metrics_path,
             manifest_path=manifest_path,
             metadata_path=metadata_path,
+            pointer_path=layout.pointer_path,
             model_count=len(test_results),
         )
+
+    def _validate_staged_release(
+        self,
+        layout: ReleaseLayout,
+        *,
+        expected_models: int,
+    ) -> None:
+        """Load and score every staged artifact before advancing current.json."""
+
+        # Imported lazily so importing experiment configuration never loads model
+        # artifacts or inspects prepared data.
+        from src.services.bootstrap import load_url_predictors
+
+        manifest_path = layout.staged_checkpoints / "manifest.json"
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        loaded = load_url_predictors(PROJECT_ROOT, layout.staged_checkpoints)
+        if loaded.warnings:
+            raise RuntimeError(
+                "staged model bundle failed validation: " + "; ".join(loaded.warnings)
+            )
+        if len(loaded.models) != expected_models:
+            raise RuntimeError(
+                "staged model bundle count mismatch: "
+                f"expected {expected_models}, loaded {len(loaded.models)}"
+            )
+        expected_names = {
+            str(entry.get("name")) for entry in payload.get("models", []) if isinstance(entry, dict)
+        }
+        if set(loaded.models) != expected_names:
+            raise RuntimeError("staged model bundle names do not match its manifest")
+        if loaded.recommended_model != payload.get("recommended_model"):
+            raise RuntimeError("staged model bundle changed the recommended model")
+        validation_url = "https://www.example.com/"
+        for name, predictor in loaded.models.items():
+            score = float(predictor.predict_score(validation_url))
+            if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+                raise RuntimeError(f"staged model {name!r} returned an invalid score")
 
     def _neural_datasets(
         self,
@@ -674,7 +768,7 @@ class ExperimentRunner:
             key=lambda run: (
                 run.validation.metrics.pr_auc,
                 run.validation.metrics.f1,
-                -run.validation.mean_latency_ms,
+                run.name,
             ),
         )
         table = pd.DataFrame(rows)
@@ -729,7 +823,7 @@ class ExperimentRunner:
             key=lambda name: (
                 results[name].metrics.pr_auc,
                 results[name].metrics.f1,
-                -results[name].mean_latency_ms,
+                name,
             ),
         )
 
@@ -759,70 +853,6 @@ class ExperimentRunner:
         table.sort_values("absolute_coefficient", ascending=False).to_csv(
             self.output / "lexical_feature_importance.csv", index=False
         )
-
-    def _clean_previous_outputs(self) -> None:
-        """Remove only known generated evidence so a rerun cannot mix profiles."""
-
-        result_files = (
-            "model_comparison.csv",
-            "metrics.json",
-            "evaluation_details.json",
-            "model_selection_validation.csv",
-            "hyperparameter_tuning.csv",
-            "ablation_results.csv",
-            "error_analysis.csv",
-            "performance_by_url_length.csv",
-            "edge_case_analysis.csv",
-            "distribution_shift.json",
-            "experiment_metadata.json",
-            "training_history.json",
-            "lexical_feature_importance.csv",
-        )
-        figure_files = (
-            "class_distribution.png",
-            "model_comparison.png",
-            "latency_comparison.png",
-            "confusion_matrices.png",
-            "roc_curves.png",
-            "precision_recall_curves.png",
-            "training_curves.png",
-            "hyperparameter_tuning.png",
-            "ablation_study.png",
-            "error_analysis_by_length.png",
-        )
-        for name in result_files:
-            (self.output / name).unlink(missing_ok=True)
-        for name in figure_files:
-            (self.figures / name).unlink(missing_ok=True)
-
-        manifest = self.checkpoints / "manifest.json"
-        if manifest.is_file():
-            try:
-                payload = json.loads(manifest.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                payload = {}
-            for entry in payload.get("models", []):
-                if not isinstance(entry, dict):
-                    continue
-                artifact = str(entry.get("artifact", ""))
-                candidate = (self.checkpoints / artifact).resolve()
-                try:
-                    candidate.relative_to(self.checkpoints.resolve())
-                except ValueError:
-                    continue
-                if candidate.suffix in {".joblib", ".pt"}:
-                    candidate.unlink(missing_ok=True)
-        manifest.unlink(missing_ok=True)
-        for pattern in ("tuning_*.pt", "ablation_*.pt"):
-            for path in self.checkpoints.glob(pattern):
-                path.unlink(missing_ok=True)
-        for name in (
-            "character_cnn.pt",
-            "hybrid.pt",
-            "character_tokenizer.json",
-            "lexical_scaler.joblib",
-        ):
-            (self.checkpoints / name).unlink(missing_ok=True)
 
     @staticmethod
     def _empty_tuning_table() -> pd.DataFrame:

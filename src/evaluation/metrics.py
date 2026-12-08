@@ -86,8 +86,9 @@ def compute_binary_metrics(
     y_true, y_score = _validated_arrays(labels, scores)
     y_pred = (y_score >= threshold).astype(np.int64)
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
-    fpr = float(fp / (fp + tn)) if fp + tn else 0.0
-    fnr = float(fn / (fn + tp)) if fn + tp else 0.0
+    # A cohort with no negatives or no positives cannot estimate that error rate.
+    fpr = float(fp / (fp + tn)) if fp + tn else float("nan")
+    fnr = float(fn / (fn + tp)) if fn + tp else float("nan")
     has_both_classes = np.unique(y_true).size == 2
     return BinaryMetrics(
         accuracy=float(accuracy_score(y_true, y_pred)),
