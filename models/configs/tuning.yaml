@@ -1,0 +1,28 @@
+# Three prespecified trials; choose using validation loss/F1, never test metrics.
+experiment_name: hybrid_validation_tuning
+controlled_variables:
+  random_seed: 42
+  split_manifest: data/processed/preprocessing_summary.json
+  max_url_length: 200
+trials:
+  - name: compact_high_lr
+    embedding_dim: 24
+    num_filters: 48
+    dropout: 0.20
+    learning_rate: 0.001
+    batch_size: 512
+    weight_decay: 0.0001
+  - name: balanced
+    embedding_dim: 48
+    num_filters: 96
+    dropout: 0.35
+    learning_rate: 0.0007
+    batch_size: 512
+    weight_decay: 0.0001
+  - name: regularized_low_lr
+    embedding_dim: 64
+    num_filters: 96
+    dropout: 0.50
+    learning_rate: 0.0003
+    batch_size: 256
+    weight_decay: 0.0005
