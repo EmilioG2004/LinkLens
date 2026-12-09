@@ -1,73 +1,66 @@
-# Evidence-Backed Rubric Mapping
+# Self-assessment evidence for LinkLens
 
-The course handout is authoritative. Machine Learning selections are limited to **15**, category credit is capped at **73**, and one distinct contribution may support at most one selection. The table below contains exactly 15 strongest current candidates and does not double-count implementations. A conditional row must not be checked until its condition is met. The legacy result field `pr_auc` is computed with `average_precision_score`; this document therefore calls it Average Precision (AP).
+The course handout caps Machine Learning at **73 points** and **15 selections**, including any stackable items. Follow one route below and use each distinct contribution once. The committed result field `pr_auc` is scikit-learn average precision (AP).
 
-## Proposed 15 Machine Learning selections
+## Machine Learning evidence
 
-| # | Exact rubric item | Pts | Distinct contribution | Implementation evidence | Measured evidence | Status |
-|---:|---|---:|---|---|---|---|
-| 1 | Completed project individually without a partner | 10 | Human project organization | README/attribution currently say solo | Student statement and repository history | **Student confirmation required** |
-| 2 | Performed error analysis with visualization and discussion of failure cases, including analysis of why the model fails and what types of inputs are most challenging | 7 | Held-out FP/FN, URL-length, and distribution-shift analysis | `src/experiments/analysis.py`, `plotting.py` | 2 FP/17 FN for recommended model; `error_analysis.csv`, length/shift artifacts and figure; discussion in `docs/EXPERIMENTS.md` | **Verified fast run** |
-| 3 | Compared multiple model architectures or approaches quantitatively with controlled experimental setup | 7 | Four learned approaches compared on shared membership, with majority as the separate floor | `ExperimentRunner`, common evaluator | `model_comparison.csv`; 20k/5k/5k membership in metadata, zero domain overlap | **Verified fast run** |
-| 4 | Conducted ablation study systematically varying at least two independent design choices | 7 | CNN/mean-pool × lexical off/on | `_run_ablation`, four controlled variants | `ablation_results.csv`, `ablation_study.png`; analysis in `EXPERIMENTS.md` | **Verified fast run** |
-| 5 | Interpretable model design or explainability analysis conducted to understand model or prediction task | 7 | Signed standardized lexical contributions plus dedicated reserved-example/occlusion analysis | `feature_contributions`, `PredictionService.character_occlusion`, Explainability page | `lexical_feature_importance.csv`; `results/robustness_audit.json`; `results/robustness_audit_lexical_explanations.csv`; `results/robustness_audit_neural_occlusion.csv` | **Verified dedicated evidence** |
-| 6 | Defined and trained a custom neural network architecture (substantially designed by you, not a pretrained model) using PyTorch or similar framework | 5 | Character CNN and hybrid fusion architecture | `src/classifiers/neural.py`, shape/checkpoint tests | MPS-trained CNN/hybrid checkpoints, histories, test rows | **Conditional: student must truthfully substantiate “designed by you”** |
-| 7 | Conducted systematic hyperparameter tuning using validation data or cross-validation (evidence: comparison of at least three configurations with documented results) | 5 | Three hybrid configurations | `_run_tuning`, executable profile/config definitions | Three validation rows; compact/high-LR selected by AP in `hyperparameter_tuning.csv` | **Verified fast run** |
-| 8 | Applied regularization techniques to prevent overfitting (at least two of: L1/L2 penalty, dropout, early stopping) | 5 | Dropout, AdamW weight decay, early stopping | neural configs and `ModelTrainer.fit` | Fast-run checkpoints/training histories record actual use | **Verified fast run** |
-| 9 | Applied feature engineering (created polynomial features, embeddings, or other derived features) | 5 | 20 direct URL-string features | `URLFeatureExtractor`, ordered feature tests | Feature names in metadata; coefficients in importance CSV | **Verified** |
-| 10 | Implemented proper train/validation/test split with documented split ratios | 3 | Offline registrable-domain group split | `DatasetSplitter`, disjointness/regression tests | Full summary: 70.064/14.923/15.013%, zero overlap | **Verified** |
-| 11 | Tracked and visualized training curves showing loss and/or metrics over time | 3 | Per-epoch train/validation loss and learning rate | `TrainingHistory`, `plot_training_curves` | Nonempty `training_history.json` and `training_curves.png` | **Verified fast run** |
-| 12 | Used appropriate data loading with batching and shuffling (PyTorch DataLoader or equivalent) | 3 | Custom Dataset; deterministic train shuffle only | `URLDataset`, `create_data_loader`, tests | Fast run used batch 256; metadata/history present | **Verified** |
-| 13 | Created baseline model for comparison (e.g., constant prediction, random, simple heuristic) | 3 | Training-prevalence majority baseline | `MajorityClassifier`, tests | Test accuracy 0.58, F1 0, AP 0.42 in comparison | **Verified fast run** |
-| 14 | Used at least three distinct and appropriate evaluation metrics for your task | 3 | Phishing-positive classification and ranking metrics | `compute_binary_metrics`, evaluator tests | Accuracy, precision, recall, F1, ROC-AUC, AP (legacy `pr_auc`), FPR, FNR, confusion counts in `metrics.json` | **Verified fast run** |
-| 15 | Measured and reported inference time, throughput, or computational efficiency | 3 | Common-path CPU single-request latency and batch throughput | `src/experiments/benchmark.py` | `results/cpu_latency.json`: same raw-URL path, one CPU thread, 200 requests/model and five 256-URL batches | **Verified controlled benchmark** |
+Each row gives the grader a source location and a measured result. The 13 common claims total **61 points**.
 
-This proposed set totals 76 points before the 73-point category cap. That does not produce more than 73 category credit. Items 1 and 6 remain conditional: solo status and genuine student design contribution must each be confirmed. Remove any unmet item; never replace missing evidence with assumption.
+| Rubric claim | Pts | Source location | Result or verification |
+|---|---:|---|---|
+| Compared multiple architectures or approaches in a controlled setup | 7 | [Common held-out evaluation in `ExperimentRunner._run_staged`](../src/experiments/runner.py#L322-L404) | [Four learned-model rows](../results/model_comparison.csv#L2-L5) and [shared split membership and sample sizes](../results/experiment_metadata.json). The majority baseline has its own row below. |
+| Conducted an ablation varying two independent choices | 7 | [`ExperimentRunner._run_ablation`](../src/experiments/runner.py#L778-L819), CNN vs. mean pooling × lexical branch off vs. on | [Four validation configurations](../results/ablation_results.csv#L2-L5) and [comparison figure](../results/figures/ablation_study.png). |
+| Performed error analysis with visualization and discussion of failure cases | 7 | [`error_examples` and `performance_by_url_length`](../src/experiments/analysis.py#L43-L132) | [Held-out false positives and negatives](../results/error_analysis.csv), [error-by-length figure](../results/figures/error_analysis_by_length.png), and [failure discussion](EXPERIMENTS.md#error-and-edge-case-findings). The recommended TF-IDF model made 2 FP and 17 FN. |
+| Conducted explainability analysis to understand the models | 7 | [Signed standardized logit contributions](../src/classifiers/traditional.py#L153-L158) and [reserved-example analysis](../src/experiments/robustness_evidence.py#L101-L192) | [Lexical contributions](../results/robustness_audit_lexical_explanations.csv), [CNN and hybrid occlusion](../results/robustness_audit_neural_occlusion.csv), and [interpretation](EXPERIMENTS.md#explanation-evidence-on-reserved-examples). |
+| Tuned hyperparameters using validation data and compared at least three configurations | 5 | [`ExperimentRunner._run_tuning`](../src/experiments/runner.py#L700-L777) | [Three trials and selected configuration](../results/hyperparameter_tuning.csv#L2-L4). Compact/high-LR led on validation AP. |
+| Applied at least two regularization techniques | 5 | [CNN dropout](../src/classifiers/neural.py#L44-L65), [L2-regularized TF-IDF logistic estimator](../src/classifiers/traditional.py#L198-L219), and [validation-best neural early-stopping logic](../src/training/trainer.py#L130-L185) | [Run configuration](../results/experiment_metadata.json) and [training history](../results/training_history.json). The early-stopping implementation allows a patience budget, and the fast run had a short epoch budget. |
+| Applied feature engineering | 5 | [`URLFeatureExtractor` feature names and construction](../src/preprocessing/features.py#L42-L116) | [Feature unit tests](../tests/test_preprocessing.py). The 20 inputs are derived from URL strings offline. |
+| Implemented a proper train/validation/test split with documented ratios | 3 | [Domain-disjoint assertion](../src/preprocessing/splitter.py#L42-L53) and [group assignment](../src/preprocessing/splitter.py#L83-L120) | [Preprocessing summary](../data/processed/preprocessing_summary.json). The full prepared data splits are 70.064% / 14.923% / 15.013% with zero group overlap. |
+| Tracked and visualized training curves | 3 | [Per-epoch history](../src/training/trainer.py#L130-L185) and [curve plotting](../src/experiments/plotting.py#L131-L141) | [Training history](../results/training_history.json) and [loss curves](../results/figures/training_curves.png). |
+| Used appropriate batching and shuffling | 3 | [`create_data_loader`](../src/training/dataset.py#L74) and [train/validation loader construction](../src/experiments/runner.py#L588-L605) | [Run metadata](../results/experiment_metadata.json) records batch size 256. The seeded sampler shuffles training batches. |
+| Created a baseline model for comparison | 3 | [`MajorityClassifier`](../src/classifiers/traditional.py#L66-L91) | [Majority row](../results/model_comparison.csv#L6) reports 0.58 accuracy, 0 phishing F1, and 0.42 AP. |
+| Used at least three distinct and appropriate evaluation metrics | 3 | [`compute_binary_metrics`](../src/evaluation/metrics.py#L75-L109) | [Test metrics](../results/metrics.json) report class-wise error rates, ranking metrics, and confusion counts with phishing as positive. |
+| Measured and reported inference time or throughput | 3 | [Common-path CPU benchmark](../src/experiments/benchmark.py#L32-L87) | [Measured latency and throughput](../results/cpu_latency.json) for 200 single requests per model and five batches of 256 on one CPU thread. |
+| Analyzed out-of-distribution model behavior | 5 | [Frozen-threshold external evaluation](../src/experiments/robustness.py#L146-L197) and [domain-overlap filtering](../src/experiments/robustness_data.py#L206-L277) | [`external_holdout` in the robustness audit](../results/robustness_audit.json) and [PhreshPhish results](EXPERIMENTS.md#independent-url-only-evaluation). TF-IDF flagged 91.84% of benign URLs in the 3,572-row independent cohort. |
+| Addressed two substantive data-quality challenges and documented their impact on model performance | 7 | [Format normalization and domain-frequency weights](../src/experiments/data_quality.py#L39-L84) and [four controlled model fits](../src/experiments/data_quality.py#L103-L166) | [Validation results](../results/data_quality_impact.json#L55-L71) and [study interpretation](EXPERIMENTS.md#data-quality-intervention-study). Validation AP was 0.99886 with original text and unit weights, 0.91346 with format normalization, 0.99880 with domain weighting, and 0.90037 with both. |
 
-## Why these do not double-count
+### Choosing the final claims
 
-- Custom architecture is the implementation; controlled comparison is the shared held-out study; ablation is the factorial component-isolation experiment.
-- Feature engineering is constructing inputs; explainability uses fitted-model contributions and its own reserved examples. Held-out FP/FN and length/shift evidence remains exclusively assigned to error analysis.
-- Regularization is the training mechanism; tuning is the validation comparison among three configurations; curves are persisted epoch evidence.
-- Metrics are task quality measures; the common-path CPU latency/throughput benchmark is a separate computational-efficiency measure. Historical fast-run `mean_latency_ms` values are pathway-specific and are not used for the cross-model efficiency claim.
-- The majority baseline is an experimental floor; the architecture comparison concerns the four learned approaches evaluated beside it.
+- **Evidence-only route:** The common 13, the independent out-of-distribution analysis, and the data-quality intervention study total **73 across 15 selections**. This is the selection used in the prepared form.
+- **Solo confirmed:** Solo credit can replace the data-quality study. The resulting 15 selections total **76 raw**, capped at **73**. Confirm solo status in the README and in the official form.
+- **Modular design reserve (3):** [Predictor and feature-provider interfaces](../src/services/contracts.py#L35-L47), [scoring adapters](../src/services/adapters.py), and [prediction orchestration](../src/services/prediction.py) give this claim distinct implementation evidence. With the common 13 and the independent out-of-distribution study, this route totals **69 raw across 15 selections**.
+- **Personally designed custom neural network reserve (5):** Only claim it if you can substantiate your own substantial design role. Use [the character CNN and hybrid definitions](../src/classifiers/neural.py#L89-L199), [trained checkpoints](../models/checkpoints/manifest.json), and the student-authored account of what you designed and why. Using this instead of the modular reserve totals **71 raw across 15 selections**.
+- **Attribution and technical tradeoff reserves (3 each):** Add these only if you have distinct evidence of your personal debugging/rework or a distinct measured decision that another claim has not used. See [student attribution](../ATTRIBUTION.md#student-modifications-debugging-testing-and-validation) and [design tradeoffs](ARCHITECTURE.md#tradeoffs-and-limitations).
 
-## Strong alternates not simultaneously selected
+Use the published held-out failures for error analysis, the independent PhreshPhish cohort for the out-of-distribution claim, and the reserved logistic and occlusion artifacts for explainability. The data-quality study retrains one fixed estimator on a development-only sample with two input treatments. The architecture ablation compares neural designs under fixed data inputs. The format-only shortcut check and paired bootstrap provide context for the main result. The application runs locally with trained models.
 
-- **Modular code design (3):** well supported by package boundaries/protocols but lower value than current measured choices.
-- **Implemented comprehensive text preprocessing and tokenization pipeline (3):** supported, but avoid describing the same tokenizer/feature work again if claiming feature engineering.
-- **Documented a design decision using measured tradeoffs (3):** TF-IDF is recommended from validation despite hybrid's higher test AP; strong alternate after the student explains the tradeoff in their own words.
-- **AI tool account in ATTRIBUTION.md (3):** substantive draft exists, but student first-person review/rework must be added.
-- **Data-quality pipeline with impact (7):** duplicate/conflict handling and allocator rework are substantial, but the rubric explicitly requests impact on **model performance**. Current evidence measures split balance, not a with/without model comparison, so this conservative mapping does not claim it.
-- **Deployed functional web app (10):** claim only after course-acceptable hosting is actually verified. A local launch is not labeled deployment.
+## Following Directions
 
-## Following Directions evidence
+| Rubric claim | Pts | Evidence or completion step |
+|---|---:|---|
+| Self-assessment with up to 15 evidenced ML selections | 3 | Upload the filled editable Word template to Gradescope with the repository link. |
+| Step-by-step setup | 1 | [Environment and setup](../SETUP.md#1-prerequisites) and [grader application check](../SETUP.md#8-launch-and-inspect-the-application). |
+| Detailed attribution | 1 | [AI and research sources](../ATTRIBUTION.md#generative-ai-usage), [student contribution section](../ATTRIBUTION.md#student-modifications-debugging-testing-and-validation), and source-level AI notices. Complete the first-person section before submission. |
+| Dependency file | 1 | [`requirements.txt`](../requirements.txt) and [environment commands](../SETUP.md#2-create-the-environment). |
+| One-paragraph What it Does | 1 | [README](../README.md#what-it-does). |
+| Concise Quick Start | 1 | [README](../README.md#quick-start). |
+| Direct links to both videos | 1 | [README video placeholders](../README.md#video-links). Replace with verified links to files in `videos/`. |
+| Evaluation | 1 | [README quantitative results and figures](../README.md#evaluation). |
+| Individual Contributions for groups | 1 | [README](../README.md#individual-contributions). Applies to group projects. |
+| 3–5 minute non-specialist demo with no code | 2 | [Demo script](DEMO_SCRIPT.md). Claim after recording and checking the actual video. |
+| 5–10 minute technical walkthrough | 2 | [Walkthrough outline](TECHNICAL_WALKTHROUGH.md). Claim after recording and checking the actual video. |
+| First-person reflection | 2 in the DOCX row, 3 in the handout | Answer the three questions in the form. Either value supports the 15-point cap when the remaining required items are complete. |
 
-| Requirement | Evidence/status |
-|---|---|
-| Official self-assessment, ≤15 ML selections | Draft aid exists; official Canvas template/reflection remain manual |
-| `SETUP.md` | End-to-end commands and profiles present; final clean reproduction pending |
-| `ATTRIBUTION.md` | AI/data/library disclosure present; student first-person section pending |
-| Accurate dependencies | `requirements.txt`; final clean-install check pending |
-| README section order | Title → What it Does → Quick Start → Video Links → Evaluation → Individual Contributions |
-| Evaluation section | Full preprocessing plus exact fast-run metrics/provenance |
-| Demo video | Script present; 3–5 minute recording/link pending |
-| Technical video | Script present; 5–10 minute recording/link pending |
+## Project Cohesion and Motivation
 
-## Cohesion evidence
-
-- One research question connects leakage-resistant data, four learned classifiers plus a majority baseline, tuning, ablation, explanations, and the dashboard.
-- Metrics directly evaluate unseen-domain phishing classification.
-- Architecture and walkthrough trace problem → data controls → approaches → validation → held-out evaluation → application.
-- No pretrained, generative, vision, RL, or unrelated component was added solely for points.
-
-## Exploratory audit evidence (context, not an extra rubric selection)
-
-- A post-hoc format-only diagnostic classified 4,979/5,000 published test rows correctly (99.58%). All 2,900 legitimate URLs shared HTTPS + `www.` + root-only formatting; the rule missed 21 phishing URLs with that same format. With thresholds already frozen, TF-IDF caught 5/21 and hybrid caught 10/21. This small discovered-after-evaluation subset is a shortcut warning, not a new selection metric.
-- Hybrid minus TF-IDF test AP was `+0.00037`; an exploratory paired domain-bootstrap interval using the canonical 2,000 draws was approximately `[-0.00040, +0.00150]`. The interval includes zero, so it does not establish a statistically clear AP advantage. These diagnostics belong in `results/robustness_audit.json` and must not be presented as preregistered evidence.
-- The pinned 5,000-row PhreshPhish test export left 3,572 eligible rows after excluding 1,428 domain-overlap rows (2,218 benign and 1,354 phishing). With thresholds frozen under a 0.1% PhiUSIIL-validation FPR budget, TF-IDF/CNN/hybrid external AP was `0.6259/0.5344/0.5220` and FPR was `91.84%/99.73%/98.92%`. This supports a distribution-shift limitation, not an external-generalization claim.
-
-## Submission rule
-
-Copy only verified selections into the official template. Cite exact files plus CSV/JSON/figure evidence, and include quantitative impact wherever requested. This repository draft is not a substitute for the Canvas template or first-person reflection.
-
+| Rubric claim | Pts | Evidence or completion step |
+|---|---:|---|
+| Unified goal | 3 | [Research question](../README.md#linklens) and [hypothesis](EXPERIMENTS.md#research-question). |
+| Demo explains why the project matters to a non-specialist | 3 | Use the motivation segment in the [demo script](DEMO_SCRIPT.md). Use the actual recording timestamp when available. |
+| Meaningful problem connected to concrete research | 3 | [PhiUSIIL and PhreshPhish research citations](../ATTRIBUTION.md#dataset-and-research-source) and [independent evaluation](EXPERIMENTS.md#independent-url-only-evaluation). |
+| Walkthrough explains how components work together | 2 | [Walkthrough outline](TECHNICAL_WALKTHROUGH.md). Cite the actual recording segment tracing training, evaluation, and inference. |
+| Progression from problem to evaluation | 2 | [Experiment report](EXPERIMENTS.md#research-question) and [architecture and data flow](ARCHITECTURE.md). |
+| Design choices explicitly justified | 2 | [Validation-only selection](EXPERIMENTS.md#selection-protocol) and [documented tradeoffs](ARCHITECTURE.md#tradeoffs-and-limitations). |
+| Metrics directly measure objectives | 2 | [Metrics definitions](EXPERIMENTS.md#metrics) and [frozen external recall and false-positive workload](EXPERIMENTS.md#independent-url-only-evaluation). |
+| Major components serve the project goal | 2 | [Architecture boundaries](ARCHITECTURE.md) connect the split, predictors, evaluation, and app. |
+| Readable code without extraneous components | 2 | [Source layout](../src), [regression tests](../tests), and [quality-check commands](../SETUP.md#7-run-tests-and-quality-checks). |

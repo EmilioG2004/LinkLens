@@ -1,4 +1,7 @@
-"""Reusable datasets, configuration, and training loops."""
+"""Reusable datasets, configuration, and training loops.
+
+AI assistance attribution: OpenAI Codex helped scaffold this package interface.
+"""
 
 from .config import TrainingConfig
 from .dataset import URLBatch, URLDataset, create_data_loader

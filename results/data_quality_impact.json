@@ -1,0 +1,74 @@
+{
+  "model": "TfidfClassifier default character n-gram logistic regression, max_features=40000",
+  "normalization": "Remove the HTTP(S) scheme or protocol-relative prefix and a leading www label. Canonicalize an optional root slash. Preserve other text, including non-root paths, queries, fragments, user information and ports.",
+  "protocol": "Fit on training only. Evaluate fixed validation rows. Do not load test.",
+  "scikit_learn_version": "1.9.1",
+  "seed": 42,
+  "study": "PhiUSIIL data quality validation sensitivity",
+  "train": {
+    "distinct_masked_strings": 19977,
+    "distinct_original_strings": 20000,
+    "sample_domains": 15886,
+    "sample_phishing_rows": 8562,
+    "sample_rows": 20000,
+    "source_path": "data/processed/train.csv",
+    "source_sha256": "97decf331dcfaf90b59e60ba1696b0b05d52a643f577a0729a064ed3e53fabde"
+  },
+  "train_validation_domain_overlap": 0,
+  "training_domain_concentration_by_label": {
+    "0": {
+      "domains": 11328,
+      "largest_domain_row_share": 0.0008742787200559538,
+      "largest_domain_weight_share": 8.827683615819209e-05,
+      "rows": 11438
+    },
+    "1": {
+      "domains": 4563,
+      "largest_domain_row_share": 0.07942069609904227,
+      "largest_domain_weight_share": 0.0002191540653079115,
+      "rows": 8562
+    }
+  },
+  "validation": {
+    "distinct_masked_strings": 4986,
+    "distinct_original_strings": 5000,
+    "sample_domains": 3952,
+    "sample_phishing_rows": 2130,
+    "sample_rows": 5000,
+    "source_path": "data/processed/validation.csv",
+    "source_sha256": "dbdb4fa27b51a909ebe1c0c6f0b3ba9621adfc43af05d167ab75ba38bcf1ef4e"
+  },
+  "validation_delta_vs_original_unit": {
+    "format_masked_domain_label": {
+      "average_precision": -0.09848783650136805,
+      "domain_weighted_average_precision": -0.14941219044273968
+    },
+    "format_masked_unit": {
+      "average_precision": -0.08539571831907522,
+      "domain_weighted_average_precision": -0.1455827941135891
+    },
+    "original_domain_label": {
+      "average_precision": -5.9749933174590986e-05,
+      "domain_weighted_average_precision": -7.609430859323307e-05
+    }
+  },
+  "validation_scores": {
+    "format_masked_domain_label": {
+      "average_precision": 0.900372229403115,
+      "domain_weighted_average_precision": 0.8489065491083666
+    },
+    "format_masked_unit": {
+      "average_precision": 0.9134643475854078,
+      "domain_weighted_average_precision": 0.8527359454375172
+    },
+    "original_domain_label": {
+      "average_precision": 0.9988003159713085,
+      "domain_weighted_average_precision": 0.998242645242513
+    },
+    "original_unit": {
+      "average_precision": 0.9988600659044831,
+      "domain_weighted_average_precision": 0.9983187395511063
+    }
+  },
+  "weighting": "Inverse frequency of each domain-label pair, normalized to mean one within each label. Apply the weights to the logistic loss only. Keep the same balanced class weights. Evaluate with ordinary row weights and with domain-label weights computed within validation."
+}

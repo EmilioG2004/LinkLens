@@ -25,6 +25,8 @@ Visible browser verification found a launch-path defect that health checks alone
 
 In the review follow-up, Codex reproduced the benchmark formatting shortcut and the dashboard state bugs. It helped implement isolated experiment releases, shared scoring adapters, a CPU scoring benchmark, and a frozen-model external comparison. The student authorship section below records only work the student personally carried out.
 
+For submission preparation, Codex helped implement and run the data-quality intervention study, verify exact source and result pointers, and populate evidence fields in a copy of the official self-assessment template.
+
 ## Dataset and research source
 
 - **Dataset:** Arvind Prasad and Shalini Chandra, “PhiUSIIL Phishing URL (Website),” UCI Machine Learning Repository, dataset 967, donated 2024. Official page: <https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset>. Introductory paper DOI: <https://doi.org/10.1016/j.cose.2023.103545>.

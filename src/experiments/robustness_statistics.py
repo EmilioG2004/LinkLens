@@ -1,4 +1,7 @@
-"""Aggregate statistics for the frozen-model robustness audit."""
+"""Aggregate statistics for the frozen-model robustness audit.
+
+AI assistance attribution: OpenAI Codex helped implement these calculations.
+"""
 
 from __future__ import annotations
 

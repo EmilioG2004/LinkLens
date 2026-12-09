@@ -41,6 +41,8 @@ A follow-up audit found that URL formatting alone reaches **99.58% accuracy** on
 
 ![Controlled two-choice ablation](results/figures/ablation_study.png)
 
+The [self-assessment evidence map](docs/RUBRIC_MAPPING.md) links each proposed rubric claim to the relevant code and measured results.
+
 ## Individual Contributions
 
 This repository is currently documented as a solo project, but the student must confirm that status before claiming the rubric’s solo-project credit. OpenAI Codex provided substantial agentic assistance with code, tests, experiment design, debugging, and documentation. The required disclosure, external sources, and a student-completion section are in [`ATTRIBUTION.md`](ATTRIBUTION.md). The submitting student is responsible for reviewing, understanding, validating, and accurately presenting every component.

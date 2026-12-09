@@ -1,4 +1,7 @@
-"""Focused tests for aggregate-only robustness and external-holdout evidence."""
+"""Focused tests for aggregate-only robustness and external-holdout evidence.
+
+AI assistance attribution: OpenAI Codex helped write these regression tests.
+"""
 
 from __future__ import annotations
 

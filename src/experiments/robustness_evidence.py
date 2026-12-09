@@ -1,4 +1,7 @@
-"""Frozen predictor scoring and interpretation-artifact helpers."""
+"""Frozen predictor scoring and interpretation-artifact helpers.
+
+AI assistance attribution: OpenAI Codex helped implement these evidence helpers.
+"""
 
 from __future__ import annotations
 

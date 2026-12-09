@@ -1,4 +1,7 @@
-"""Membership, cohort, and external-input handling for robustness evidence."""
+"""Membership, cohort, and external-input handling for robustness evidence.
+
+AI assistance attribution: OpenAI Codex helped implement these data checks.
+"""
 
 from __future__ import annotations
 

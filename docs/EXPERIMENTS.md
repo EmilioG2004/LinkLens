@@ -165,3 +165,43 @@ TF-IDF kept the highest ranking score of the three on the independent sample. It
 
 For the canonical HTTPS example, a path length of zero contributes −5.26 to the lexical model’s phishing logit relative to its standardized training reference. That is a contribution to this model score, not an estimate of how path length causes phishing. Length and character counts are correlated. In the character CNN, masking an early URL span changed the score by roughly 0.995 on the same reserved example. That records sensitivity to the input formatting. A masked URL can be out of distribution. [Signed lexical contributions](../results/robustness_audit_lexical_explanations.csv) · [Neural occlusion](../results/robustness_audit_neural_occlusion.csv)
 
+## Data quality intervention study
+
+Two properties of PhiUSIIL can skew a training objective. The benign examples
+share a source-specific URL format, and the largest phishing domain supplies
+**7.94%** of the phishing rows in the fixed training sample. A controlled
+character TF-IDF/logistic experiment crossed two preprocessing treatments:
+
+- **Format normalization** removes the HTTP(S) scheme or protocol-relative prefix,
+  a leading `www` label, and an optional root slash. It preserves non-root
+  paths, queries, fragments, user information, and ports.
+- **Domain weighting** gives each registrable domain equal weight within each
+  class and preserves the total weight of each class. It reduces the largest
+  phishing domain's effective share from 7.94% to **0.022%**. The weights apply
+  to the logistic loss after TF-IDF.
+
+All four fits used seed 42, the same 20,000 training URLs and 5,000 validation
+URLs, and fixed model settings. The samples had zero domain overlap. TF-IDF
+and logistic regression were fit on training data only. The study did not
+load the test partition or the external benchmark. [Study code](../src/experiments/data_quality.py#L103-L166) · [Aggregate results and source hashes](../results/data_quality_impact.json)
+
+| Text | Training weights | Validation AP | Domain-weighted validation AP |
+|---|---|---:|---:|
+| Original | Unit | 0.99886 | 0.99832 |
+| Format normalized | Unit | 0.91346 | 0.85274 |
+| Original | Domain and label | 0.99880 | 0.99824 |
+| Format normalized | Domain and label | 0.90037 | 0.84891 |
+
+Format normalization lowered validation AP by **0.08540** with unit weights.
+Domain weighting had little effect on the original representation (−0.00006 AP)
+and lowered AP by **0.01309** on top of format normalization. Domain-weighted
+validation AP applies the same weighting rule in the validation sample and
+shows the effect after reducing the influence of heavily represented domains
+within each class. These results measure how the training and evaluation
+pipeline depends on the two data properties. Removing format cues can also
+remove legitimate predictive signal. This development study does not establish
+that either treatment improves transfer, and the published models and their
+thresholds stayed fixed.
+
+After preparing the data, reproduce the study with
+`python -m src.experiments.data_quality`.
