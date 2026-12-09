@@ -4,7 +4,7 @@ Last updated: December 8, 2026 (America/New_York)
 
 ## Outcome in progress
 
-The bundled fast-profile models are trained and usable together with a follow-up robustness audit. The audit identifies a PhiUSIIL formatting shortcut and measures how the frozen models perform on an independent PhreshPhish sample. The attribution records the student's project direction and Codex's implementation assistance. The student still needs to verify the personal reflection, record and link both videos, and submit the form.
+The bundled fast-profile models are trained and usable together with a follow-up robustness audit. The audit identifies a PhiUSIIL formatting shortcut and measures how the frozen models perform on an independent PhreshPhish sample. The attribution records the student's project direction and Codex's implementation assistance. Both recordings are included in [`videos/`](../videos) and linked in the README. The student still needs to review the self-assessment and submit the form.
 
 ## Binding decisions
 
@@ -34,7 +34,7 @@ The bundled fast-profile models are trained and usable together with a follow-up
 | Release isolation | Verified | Fresh download verified by SHA-256, 5,000 rows prepared, and five-model CPU smoke release published to separate roots |
 | Application | Verified | Local server health `ok`; Streamlit AppTest exercised five loaded models, batch upload and CSV export, committed results, and both explanation modes |
 | Quality gates | Verified at this handoff | 76 tests and 8 subtests passed from a fresh clone. Ruff lint and format checks passed. |
-| Documentation | Verified | Top-level docs, rubric evidence links, and source attribution checked. Video placeholders remain. |
+| Documentation | Verified | Top-level docs, rubric evidence links, source attribution, and both video links. |
 
 Rerun `python -m pytest -q`, Ruff check, and Ruff format check after any later change; the counts above describe this exact handoff state.
 
@@ -45,9 +45,8 @@ The first grouped allocator had no leakage but produced 41.01% phishing in train
 ## Immediate execution queue
 
 1. Confirm solo or partner status and add any specific personal implementation work to the first-person attribution.
-2. Record, verify, and link both videos, including the external test result in the discussion.
-3. Complete the official self-assessment template and reflection, then submit the public repository URL on Gradescope.
-4. The full profile remains an optional training-scale comparison.
+2. Complete the official self-assessment template and reflection, then submit the public repository URL on Gradescope.
+3. The full profile remains an optional training-scale comparison.
 
 ## Known limitations and risks
 
@@ -66,9 +65,9 @@ The first grouped allocator had no leakage but produced 41.01% phishing in train
 - [x] Document the student's confirmed project direction and Codex's implementation assistance in `ATTRIBUTION.md`.
 - [ ] Run and review a meaningful experiment; approve the final model choice.
 - [x] Capture application screenshots with actual artifacts (student should review them).
-- [ ] Record a 3–5 minute non-code demo.
-- [ ] Record a 5–10 minute technical walkthrough.
-- [ ] Add direct working video links to README.
+- [x] Record a 3–5 minute non-code demo.
+- [x] Record a 5–10 minute technical walkthrough.
+- [x] Add direct video links to README.
 - [ ] Copy evidence into the official Canvas self-assessment template (maximum 15 ML items).
 - [ ] Complete the required reflection.
 - [ ] Make a private ED post if using the documented late-submission path, if still applicable.

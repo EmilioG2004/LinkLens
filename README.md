@@ -24,10 +24,8 @@ The committed trained artifacts and measured fast-profile results make the dashb
 
 ## Video Links
 
-- **Project demo (3–5 minutes): TO RECORD AND LINK.** Use [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
-- **Technical walkthrough (5–10 minutes): TO RECORD AND LINK.** Use [`docs/TECHNICAL_WALKTHROUGH.md`](docs/TECHNICAL_WALKTHROUGH.md).
-
-Place both recordings in `videos/` and link directly to them here after checking their lengths and access.
+- [Project demo (4:45)](videos/linklens-demo.mp4?raw=true)
+- [Technical walkthrough (7:04)](videos/linklens-walkthrough.mp4?raw=true)
 
 ## Evaluation
 

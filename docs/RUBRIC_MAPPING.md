@@ -44,11 +44,11 @@ Use the published held-out failures for error analysis, the independent PhreshPh
 | Dependency file | 1 | [`requirements.txt`](../requirements.txt) and [environment commands](../SETUP.md#2-create-the-environment). |
 | One-paragraph What it Does | 1 | [README](../README.md#what-it-does). |
 | Concise Quick Start | 1 | [README](../README.md#quick-start). |
-| Direct links to both videos | 1 | [README video placeholders](../README.md#video-links). Replace with verified links to files in `videos/`. |
+| Direct links to both videos | 1 | [README video links](../README.md#video-links). |
 | Evaluation | 1 | [README quantitative results and figures](../README.md#evaluation). |
 | Individual Contributions for groups | 1 | [README](../README.md#individual-contributions). Applies to group projects. |
-| 3–5 minute non-specialist demo with no code | 2 | [Demo script](DEMO_SCRIPT.md). Claim after recording and checking the actual video. |
-| 5–10 minute technical walkthrough | 2 | [Walkthrough outline](TECHNICAL_WALKTHROUGH.md). Claim after recording and checking the actual video. |
+| 3–5 minute non-specialist demo with no code | 2 | [Project demo (4:45)](../videos/linklens-demo.mp4?raw=true). |
+| 5–10 minute technical walkthrough | 2 | [Technical walkthrough (7:04)](../videos/linklens-walkthrough.mp4?raw=true). |
 | First-person reflection | 2 in the DOCX row, 3 in the handout | Answer the three questions in the form. Either value supports the 15-point cap when the remaining required items are complete. |
 
 ## Project Cohesion and Motivation
@@ -56,9 +56,9 @@ Use the published held-out failures for error analysis, the independent PhreshPh
 | Rubric claim | Pts | Evidence or completion step |
 |---|---:|---|
 | Unified goal | 3 | [Research question](../README.md#linklens) and [hypothesis](EXPERIMENTS.md#research-question). |
-| Demo explains why the project matters to a non-specialist | 3 | Use the motivation segment in the [demo script](DEMO_SCRIPT.md). Use the actual recording timestamp when available. |
+| Demo explains why the project matters to a non-specialist | 3 | Opening motivation in the [project demo](../videos/linklens-demo.mp4?raw=true). |
 | Meaningful problem connected to concrete research | 3 | [PhiUSIIL and PhreshPhish research citations](../ATTRIBUTION.md#dataset-and-research-source) and [independent evaluation](EXPERIMENTS.md#independent-url-only-evaluation). |
-| Walkthrough explains how components work together | 2 | [Walkthrough outline](TECHNICAL_WALKTHROUGH.md). Cite the actual recording segment tracing training, evaluation, and inference. |
+| Walkthrough explains how components work together | 2 | Code and application segments in the [technical walkthrough](../videos/linklens-walkthrough.mp4?raw=true). |
 | Progression from problem to evaluation | 2 | [Experiment report](EXPERIMENTS.md#research-question) and [architecture and data flow](ARCHITECTURE.md). |
 | Design choices explicitly justified | 2 | [Validation-only selection](EXPERIMENTS.md#selection-protocol) and [documented tradeoffs](ARCHITECTURE.md#tradeoffs-and-limitations). |
 | Metrics directly measure objectives | 2 | [Metrics definitions](EXPERIMENTS.md#metrics) and [frozen external recall and false-positive workload](EXPERIMENTS.md#independent-url-only-evaluation). |
