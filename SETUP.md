@@ -73,6 +73,8 @@ python -m src.experiments --profile smoke --device cpu \
 
 It uses 1,000/400/400 train/validation/test rows and one epoch per neural run, including three tuning configurations and the 2×2 ablation. It proves wiring only. The isolated directories keep this diagnostic run from replacing the committed reportable fast evidence or application manifest.
 
+If you prepared the separate 5,000-row dataset from step 4, add `--data-directory data/processed-smoke` to the smoke command.
+
 For a meaningful development comparison:
 
 ```bash

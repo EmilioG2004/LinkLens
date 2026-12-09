@@ -40,7 +40,7 @@ Use the published held-out failures for error analysis, the independent PhreshPh
 |---|---:|---|
 | Self-assessment with up to 15 evidenced ML selections | 3 | Upload the filled editable Word template to Gradescope with the repository link. |
 | Step-by-step setup | 1 | [Environment and setup](../SETUP.md#1-prerequisites) and [grader application check](../SETUP.md#8-launch-and-inspect-the-application). |
-| Detailed attribution | 1 | [AI and research sources](../ATTRIBUTION.md#generative-ai-usage), [student contribution section](../ATTRIBUTION.md#student-modifications-debugging-testing-and-validation), and source-level AI notices. Complete the first-person section before submission. |
+| Detailed attribution | 1 | [AI and research sources](../ATTRIBUTION.md#generative-ai-usage), [model implementation credits](../ATTRIBUTION.md#models), [student contribution section](../ATTRIBUTION.md#student-modifications-debugging-testing-and-validation), and source-level AI notices. |
 | Dependency file | 1 | [`requirements.txt`](../requirements.txt) and [environment commands](../SETUP.md#2-create-the-environment). |
 | One-paragraph What it Does | 1 | [README](../README.md#what-it-does). |
 | Concise Quick Start | 1 | [README](../README.md#quick-start). |

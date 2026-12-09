@@ -1,6 +1,6 @@
 # Attribution
 
-This document discloses generative-AI assistance, data/model provenance, external software, and work that still requires student authorship. It is required in addition to attribution comments in source files.
+This document records student contributions, generative AI assistance, model and dataset provenance, and external software. The source files also carry attribution notices.
 
 ## Generative AI usage
 
@@ -10,20 +10,20 @@ OpenAI Codex was used in an agentic workflow on December 8, 2026 to help:
 - scaffold the repository and dependency configuration;
 - implement data acquisition, URL parsing, feature extraction, tokenization, domain-grouped splitting, classifiers, PyTorch architectures, training/evaluation utilities, inference services, Streamlit pages, tests, and documentation;
 - propose experiment controls, hyperparameter configurations, the 2×2 ablation, plots, error analysis, and artifact manifests;
-- run commands, install dependencies, execute tests/linting, and diagnose integration issues; and
+- run commands, install dependencies, execute tests and linting, and diagnose integration issues;
 - draft explanations, study materials, video outlines, and rubric evidence mappings.
 
-AI-generated or substantially AI-assisted Python modules include file-, class-, or function-level attribution docstrings. AI assistance is also disclosed at the project level here. The submitting student remains fully responsible for correctness, security, reproducibility, citation, and understanding; “the AI generated it” is not a defense for an error.
+AI-generated or substantially AI-assisted Python modules carry attribution in file, class, or function docstrings. The submitting student is responsible for understanding and verifying the implementation, experiments, and citations.
 
 ## Substantive AI-assisted debugging and rework
 
-The initial greedy domain allocator passed a small synthetic test but produced an undesirable full-data class shift: training was 41.01% phishing while validation and test were each 46.50%. Codex diagnosed the effect of several large phishing-only hosting-domain groups, replaced the greedy allocator with a deterministic seeded proportional search, and added a regression test. The regenerated splits are 42.81%, 42.61%, and 42.33% phishing with zero domain overlap. The student should independently reproduce and explain this rework.
+The initial greedy domain allocator passed a small synthetic test but produced an undesirable full-data class shift. Training was 41.01% phishing while validation and test were each 46.50%. Codex diagnosed the effect of several large phishing-only hosting-domain groups, replaced the greedy allocator with a deterministic seeded proportional search, and added a regression test. The regenerated splits are 42.81%, 42.61%, and 42.33% phishing with zero domain overlap. [Split implementation](src/preprocessing/splitter.py) · [Measured split summary](data/processed/preprocessing_summary.json)
 
 The experiment and application workstreams also reconciled an interface mismatch: the lexical model consumes a 20-feature matrix, TF-IDF/majority models consume URL strings, and neural predictors require the matching tokenizer plus an optional lexical scaler. Adapters and the model manifest isolate those differences behind a common prediction interface.
 
 Visible browser verification found a launch-path defect that health checks alone had missed: `streamlit run src/app.py` initially failed to import the local `src` package when the first real browser session executed the script. The entry point now establishes the repository root before local imports, and the corrected app was rechecked across all four pages with five trained models.
 
-In the review follow-up, Codex reproduced the benchmark formatting shortcut and the dashboard state bugs. It helped implement isolated experiment releases, shared scoring adapters, a CPU scoring benchmark, and a frozen-model external comparison. The student authorship section below records only work the student personally carried out.
+In the review follow-up, Codex reproduced the benchmark formatting shortcut and the dashboard state bugs. It helped implement isolated experiment releases, shared scoring adapters, a CPU scoring benchmark, and a frozen-model external comparison.
 
 For submission preparation, Codex helped implement and run the data-quality intervention study, verify exact source and result pointers, and populate evidence fields in a copy of the official self-assessment template.
 
@@ -37,6 +37,13 @@ For submission preparation, Codex helped implement and run the data-quality inte
 ## Models
 
 LinkLens does not use pretrained model weights. The majority baseline, scikit-learn logistic regressions, character CNN, and hybrid network are fit for this project. PyTorch parameters begin from library initialization and are learned from the training partition.
+
+| Implementation | Attribution |
+|---|---|
+| [Traditional classifiers](src/classifiers/traditional.py) | Codex-assisted implementation of the majority baseline, lexical logistic regression, and character TF-IDF logistic regression. The logistic estimators and vectorizer use scikit-learn. |
+| [Neural classifiers](src/classifiers/neural.py) | Codex-assisted implementation of the character encoder, character CNN, and hybrid character/lexical model in PyTorch. |
+| [Training](src/training) and [model evaluation](src/evaluation) | Codex-assisted implementation of batching, the training loop, early stopping, model persistence, and metrics. The [experiment runner](src/experiments/runner.py) coordinates validation and held-out comparisons. |
+| [Preprocessing](src/preprocessing), [inference services](src/services), and [dashboard](src/app.py) | Codex-assisted implementation of URL features and tokenization, offline scoring, model loading, the Streamlit interface, and supporting tests. |
 
 ## External libraries
 
@@ -63,22 +70,11 @@ No external API, paid service, secret, reputation service, DNS lookup, or webpag
 
 ## External documentation consulted
 
-Implementation used public documentation for Python URL parsing, PyTorch modules/optimizers/data loaders, scikit-learn preprocessing/classification/metrics, Streamlit caching/widgets, tldextract offline configuration, pandas CSV handling, and the UCI dataset page. Add any additional paper, blog, snippet, or documentation the student personally consults.
+Implementation used public documentation for Python URL parsing, PyTorch modules, optimizers and data loaders, scikit-learn preprocessing, classification and metrics, Streamlit caching and widgets, tldextract offline configuration, pandas CSV handling, and the UCI dataset page.
 
 ## Student modifications, debugging, testing, and validation
 
-**The student must complete this section in first person before submission. Do not delete this prompt.** Include files or algorithms personally changed; bugs reproduced or fixed; commands/experiments personally run; outputs checked; validation-driven tradeoffs selected; app flows exercised; and concepts understood well enough to explain unaided.
-
-Suggested structure:
-
-> I reviewed/modified …
->
-> I reproduced and fixed …
->
-> I ran … on … hardware and verified …
->
-> I rejected/changed the AI suggestion … because …
-> I can explain …
+I chose phishing URL detection because I wanted to apply machine learning to cybersecurity, the field I want to build my career in. I directed the project around that use case and asked for the implementation and evaluation to be checked against the course rubric. I used OpenAI Codex to help build and test LinkLens, review the experiment evidence, and prepare the documentation. The implementation and verification details above credit the work performed with Codex.
 
 ## Responsibility statement
 

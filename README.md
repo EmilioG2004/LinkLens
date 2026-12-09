@@ -45,5 +45,5 @@ The [self-assessment evidence map](docs/RUBRIC_MAPPING.md) links each proposed r
 
 ## Individual Contributions
 
-This repository is currently documented as a solo project, but the student must confirm that status before claiming the rubric’s solo-project credit. OpenAI Codex provided substantial agentic assistance with code, tests, experiment design, debugging, and documentation. The required disclosure, external sources, and a student-completion section are in [`ATTRIBUTION.md`](ATTRIBUTION.md). The submitting student is responsible for reviewing, understanding, validating, and accurately presenting every component.
+The student chose phishing URL detection to apply machine learning to a cybersecurity problem and directed the project and rubric review. OpenAI Codex assisted with the implementation, experiments, tests, debugging, and documentation. See [the full attribution and source credits](ATTRIBUTION.md).
 
