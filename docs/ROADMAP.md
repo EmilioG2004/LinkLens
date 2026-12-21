@@ -1,6 +1,6 @@
 # LinkLens Edge and Mail roadmap
 
-**Proposed private pilot · Spring 2027 · Baseline commit `b54e0da`**
+**Private pilot plan · Spring 2027 · Baseline commit `b54e0da`**
 
 The goal is to help someone decide whether to follow a link and give a network operator a way to investigate unusual DNS activity. A successful pilot runs both workflows on the homelab, measures what each can detect, and keeps mail and DNS usable through a scanner outage. Live ML warnings are a separate release decision.
 
@@ -11,7 +11,7 @@ Budget **160 hours** for one developer. At 10 hours per week starting January 4,
 | Milestone | Target in 2027 | Effort | Demonstration required to finish |
 |---|---|---:|---|
 | M0 · Feasibility and scope | Jan 10 | 10 h | Score a reserved URL on ARM64, verify the Pi-hole data source and prove the link extraction and data plan are viable. |
-| M1 · Private scoring service | Jan 24 | 20 h | An authenticated batch matches the Python reference. A missing model yields an unavailable status. |
+| [M1 · Private scoring service](https://github.com/EmilioG2004/LinkLens/milestone/2) | Jan 24 | 20 h | An authenticated batch matches the Python reference. Root disagreements cause abstention. A missing model yields an unavailable status. |
 | M2 · Gmail Web | Feb 7 | 20 h | Open a test message, see the actual destination, check coverage and switch threads without stale results. |
 | M3 · Pi-hole and domain model | Feb 25 | 25 h | Observe LAN and VPN queries, score hostnames separately and restart the collector without interrupting DNS. |
 | M4 · Outlook Web and combined pilot | Mar 7 | 15 h | Both webmail adapters and the DNS collector work against the same private deployment. Begin the 30-day observation window the next day. |
@@ -29,9 +29,9 @@ Dates assume hours spread evenly through each week, rounded up to whole days at 
 
 [ADR 0001](decisions/0001-edge-mail-pilot.md) records the approved scope, alternatives and reasons to revisit them. The [threat model](THREAT_MODEL.md) defines permitted data flows, deletion and failure tests.
 
-- **Approved for design.** Scan opened messages in Gmail Web, then Outlook Web. Skip suspected sensitive links locally. Score eligible URLs over private HTTPS. Observe completed DNS queries separately with a hostname model. Keep raw inputs in memory and expire aggregate metrics after 45 days.
+- **Approved for design.** Scan opened messages in Gmail Web, then Outlook Web. Skip suspected sensitive links locally. Score eligible URLs over private HTTPS and abstain if equivalent root spellings disagree. Observe completed DNS queries separately with a hostname model. Keep raw inputs in memory and expire aggregate metrics after 45 days.
 - **Before M1.** Benchmark the Pi 5 alongside DNS and decide whether to use the Pi or the Ubuntu VM. Record the feasibility decision in [#24](https://github.com/EmilioG2004/LinkLens/issues/24).
-- **Before collection.** Confirm consent and how the Pi-hole source isolates test clients. Use controlled fixtures whenever isolation is uncertain.
+- **Before collection.** With consent, test a restricted read-only Pi-hole database reader first. Evaluate a restricted local API broker if database permissions or lag are unsuitable. Use controlled fixtures whenever client isolation is uncertain.
 - **Before M5 and M6.** Agree on a false-warning budget and minimum recall before evaluating fresh data. Review the evidence before enabling any live interruption. Keep automatic blocking, mailbox changes, link rewriting and Pi-hole policy edits outside the pilot.
 
 ## Starting point
@@ -99,10 +99,18 @@ For the serialization check, compare `new URL(u).href === new URL(u + "/").href`
 
 ### M1 · Build the shared service
 
-- [ ] Add an authenticated, rate-limited FastAPI batch endpoint for explicit HTTP(S) URLs. Reuse the Python preprocessing and scoring logic. Give the DNS worker a separate hostname-only interface. The [current validator](../src/services/validation.py) accepts bare hosts, so validate the input type before dispatch.
-- [ ] Return a temporary item ID, coverage status, model and policy versions, and reason codes. Accept partial batches. Distinguish an unsupported link, a model abstention and a service outage. Avoid serializing [dashboard exports](../src/services/contracts.py). Disable persistent per-event logging and test proxy logs, traces, exception reports, metrics and database writes for raw inputs.
-- [ ] Pin the selected model for each input type. Remove it from a **test copy** of the bundle. Verify that the service stays on a healthy release or fails readiness. The dashboard's [fallback](../src/services/repository.py) can choose the first loaded model, which could be the [majority baseline](../models/checkpoints/manifest.json).
-- [ ] Build the ARM64 container, run it without root privileges, add health checks and CI tests, and restrict outbound access from inference. Assert agreement with direct Python scoring for identical input strings, rejection of invalid credentials, no leaked synthetic reset tokens and zero scanner-initiated destination requests.
+[M1 on GitHub](https://github.com/EmilioG2004/LinkLens/milestone/2) has a 20-hour budget. The contract and runtime can be designed independently. The remaining work uses both. Keep service tests on synthetic inputs. The [host review](https://github.com/EmilioG2004/LinkLens/issues/24) still depends on [Pi measurements](https://github.com/EmilioG2004/LinkLens/issues/23).
+
+| Issue | Hours | Depends on | Evidence required |
+|---|---:|---|---|
+| [#25 · Batch contract](https://github.com/EmilioG2004/LinkLens/issues/25) | 2 | — | Define a versioned request and response. Keep DNS hostnames separate from explicit HTTP(S) URLs. Preserve valid siblings in partial batches. |
+| [#26 · Pinned scorer](https://github.com/EmilioG2004/LinkLens/issues/26) | 3 | — | Match the [frozen reference](ARM64_FEASIBILITY.md) and reject missing or invalid artifacts without [dashboard fallback](../src/services/repository.py). |
+| [#27 · Root comparison and batch scoring](https://github.com/EmilioG2004/LinkLens/issues/27) | 3 | #25, #26 | Compare both [root spellings](MAIL_FEASIBILITY.md) internally. Abstain on disagreement. Return unavailable if either score fails. Preserve paths and queries. |
+| [#28 · Authenticated FastAPI endpoint](https://github.com/EmilioG2004/LinkLens/issues/28) | 4 | #27 | Verify private HTTPS, per-client revocation, request size, concurrency, timeouts and rate limits. |
+| [#29 · Privacy and network tests](https://github.com/EmilioG2004/LinkLens/issues/29) | 3 | #28 | Verify no raw data in responses, logs, traces or storage, including failures. Detect attempted DNS lookups and destination requests. |
+| [#30 · ARM64 image and CI](https://github.com/EmilioG2004/LinkLens/issues/30) | 5 | #29 | Run the non-root image, verify liveness and readiness independently, exercise a missing-model failure and repeat the authenticated smoke test after recovery. |
+
+**Decisions for owner review.** The proposed service loads only the pinned TF-IDF model to keep its runtime small. The existing dashboard retains all models for comparison. A revocable token per client over private HTTPS is simpler for the browser pilot. Mutual TLS offers device identity at the cost of certificate management. Record the runtime and authentication choices before implementing #26 and #28 respectively.
 
 ### M2 · Deliver the first user workflow
 
