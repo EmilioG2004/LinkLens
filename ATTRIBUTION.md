@@ -27,12 +27,14 @@ In the review follow-up, Codex reproduced the benchmark formatting shortcut and 
 
 For submission preparation, Codex helped implement and run the data-quality intervention study, verify exact source and result pointers, and populate evidence fields in a copy of the official self-assessment template.
 
+For the Edge and Mail pilot, Codex assisted with the roadmap, architecture decisions, threat model, evaluation plan, offline inventory audit, synthetic webmail and DNS probes, ARM64 benchmark and regression tests.
+
 ## Dataset and research source
 
 - **Dataset:** Arvind Prasad and Shalini Chandra, “PhiUSIIL Phishing URL (Website),” UCI Machine Learning Repository, dataset 967, donated 2024. Official page: <https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset>. Introductory paper DOI: <https://doi.org/10.1016/j.cose.2023.103545>.
 - **License:** Creative Commons Attribution 4.0 International (CC BY 4.0): <https://creativecommons.org/licenses/by/4.0/>.
 - **Use:** only the raw URL and documented class label are used. Page-content, reputation-like, derived, and label-adjacent dataset features are excluded. Download code contacts the UCI archive only and never the listed URLs.
-- **Independent evaluation:** Dalton et al., [PhreshPhish](https://arxiv.org/abs/2507.10854). The [dataset card](https://huggingface.co/datasets/phreshphish/phreshphish) lists CC BY 4.0. The external comparison uses a pinned test export and projects URL, label, and collection date columns. Models see URL strings only.
+- **Independent evaluation** uses Dalton et al., [PhreshPhish](https://arxiv.org/abs/2507.10854). The [pinned dataset card](https://huggingface.co/datasets/phreshphish/phreshphish/blob/eca603e0ecd4f698f8d4d226c088659e72681239/README.md) lists CC BY 4.0 and requests use only for anti-phishing research. The frozen export reads URL, label and collection date, then stores URL and label with only the sample date range in its manifest. Models see URL strings only.
 
 ## Models
 

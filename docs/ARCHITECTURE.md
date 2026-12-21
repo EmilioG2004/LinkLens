@@ -1,5 +1,7 @@
 # Architecture
 
+This page describes the offline application. [ADR 0001](decisions/0001-edge-mail-pilot.md) and the [threat model](THREAT_MODEL.md) describe the planned private pilot.
+
 ## Purpose and boundaries
 
 LinkLens is a local, offline URL-string classification system. Its central engineering rule is that acquiring the public dataset is the only network operation: preprocessing and inference never resolve a hostname, query reputation services, or retrieve page content. The code separates data preparation, learned models, experiment orchestration, artifact loading, application services, and presentation so a UI change cannot silently alter training logic.

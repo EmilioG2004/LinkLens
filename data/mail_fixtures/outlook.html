@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<title>Synthetic Outlook reading pane</title>
+<div role="navigation"><a href="https://example.org/inbox">Folders</a></div>
+<section role="main">
+  <div data-reading-pane aria-expanded="true">
+    <div role="toolbar"><a href="https://example.org/reply">Reply</a></div>
+    <div role="document">
+      <table><tbody><tr>
+        <td><a href="https://www.example.com">Home</a></td>
+        <td><a href="https://www.example.com/">Site map</a></td>
+      </tr></tbody></table>
+      <div><a href="https://billing.example.net/pay/?id=17&amp;view=full#total"><span>accounts.example.com</span></a></div>
+      <div><a href="https://billing.example.net/pay/?id=17&amp;view=full#total">View invoice</a></div>
+      <div><a href="https://safelinks.example.org/?url=https%3A%2F%2Fexample.org%2Fguide%2F%3Fa%3D1%26b%3D2">Guide</a></div>
+      <div><a href="mailto:help@example.org">Email support</a></div>
+      <div><a href="https://short.example.org/x">Short link</a></div>
+      <div><a href="https://safelinks.example.org/?url=https%3A%2F%2Faccounts.example.org%2Freset%3Ftoken%3Dfixture-only">Reset password</a></div>
+      <div hidden><a href="https://example.org/hidden">Hidden link</a></div>
+    </div>
+  </div>
+  <div data-reading-pane aria-expanded="false">
+    <div role="document"><a href="https://example.org/old">Earlier message</a></div>
+  </div>
+</section>

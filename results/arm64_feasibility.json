@@ -1,0 +1,38 @@
+{
+  "platform": {
+    "system": "Darwin",
+    "release": "25.5.0",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "packages": {
+      "joblib": "1.6.0",
+      "numpy": "2.5.4",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "tldextract": "5.4.0",
+      "torch": "2.15.0"
+    }
+  },
+  "bundle": {
+    "manifest_sha256": "f0a03fdf1531877cdb8d07ac672713139a6f2daee648f06c503606ff7901c816",
+    "model": "character_tfidf_logistic_regression",
+    "artifact_sha256": "19e93394f28da2cfed3788d198c06f991dde1bd13caf1903ee5551249600ec1a",
+    "threshold": 0.20433318120617883,
+    "reference_score": 0.2618133345276455,
+    "observed_score": 0.2618133345276455,
+    "absolute_tolerance": 1e-07
+  },
+  "peak_rss_mib_before_loading": 364.72,
+  "peak_rss_mib_after_scoring": 385.48,
+  "warm_validation_and_scoring": {
+    "requests": 600,
+    "reserved_urls": 6,
+    "p50_ms": 0.156188,
+    "p95_ms": 0.227473,
+    "process_cpu_ms": 100.67,
+    "wall_ms": 100.754,
+    "mean_cpu_cores": 0.999
+  },
+  "dns_comparison": null
+}

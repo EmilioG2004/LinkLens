@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "scope": "URL evaluation on previously unseen domain groups",
+  "status": "reserved_by_rule",
+  "repository": "phreshphish/phreshphish",
+  "revision": "eca603e0ecd4f698f8d4d226c088659e72681239",
+  "development": "data/train-*.parquet",
+  "test_file_pattern": "data/test-{shard:03d}.parquet",
+  "quarantined_test_shards": [0, 5, 10, 15, 20],
+  "reserved_test_shards": [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19],
+  "exclude_domains_from": [
+    "all prepared PhiUSIIL partitions",
+    "all five quarantined PhreshPhish test shards",
+    "all development and calibration records"
+  ],
+  "eligible_test_rows": null,
+  "specification": "docs/EVALUATION_PLAN.md"
+}

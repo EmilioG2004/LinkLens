@@ -2,6 +2,8 @@
 
 LinkLens is an explainable phishing-URL detection platform and applied machine-learning study. It asks whether a hybrid neural network that fuses learned character patterns with engineered lexical features generalizes to previously unseen registrable domains better than traditional classifiers.
 
+The [LinkLens Edge and Mail roadmap](docs/ROADMAP.md) outlines a proposed private pilot for Pi-hole DNS monitoring and link analysis in Gmail and Outlook Web.
+
 ## What it Does
 
 LinkLens safely analyzes URL **strings without visiting them**. It downloads the public UCI PhiUSIIL dataset, maps phishing to the positive class, removes duplicates, creates registrable-domain-disjoint train/validation/test partitions, and supports a majority baseline, lexical logistic regression, character n-gram TF-IDF, a custom character CNN, and a hybrid CNN/lexical network. A four-page Streamlit dashboard provides validated single-URL scanning, bounded batch CSV analysis, measured performance artifacts, and carefully qualified explanations. Raw sigmoid outputs are described as model scores—not verified real-world probabilities.
