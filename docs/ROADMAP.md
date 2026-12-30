@@ -30,7 +30,7 @@ Dates assume hours spread evenly through each week, rounded up to whole days at 
 [ADR 0001](decisions/0001-edge-mail-pilot.md) records the approved scope, alternatives and reasons to revisit them. The [threat model](THREAT_MODEL.md) defines permitted data flows, deletion and failure tests.
 
 - **Approved for design.** Scan opened messages in Gmail Web, then Outlook Web. Skip suspected sensitive links locally. Score eligible URLs over private HTTPS and abstain if equivalent root spellings disagree. Observe completed DNS queries separately with a hostname model. Keep raw inputs in memory and expire aggregate metrics after 45 days.
-- **Before M1.** Benchmark the Pi 5 alongside DNS and decide whether to use the Pi or the Ubuntu VM. Record the feasibility decision in [#24](https://github.com/EmilioG2004/LinkLens/issues/24).
+- **Before M1.** Compare [Option C on the Pi](PI_KVM_PLAN.md) with the [other hosting options](DEPLOYMENT_PLAN.md). Measure DNS and existing application performance alongside the existing benchmark. Record the feasibility decision in [#24](https://github.com/EmilioG2004/LinkLens/issues/24).
 - **Before collection.** With consent, test a restricted read-only Pi-hole database reader first. Evaluate a restricted local API broker if database permissions or lag are unsuitable. Use controlled fixtures whenever client isolation is uncertain.
 - **Before M5 and M6.** Agree on a false-warning budget and minimum recall before evaluating fresh data. Review the evidence before enabling any live interruption. Keep automatic blocking, mailbox changes, link rewriting and Pi-hole policy edits outside the pilot.
 

@@ -1,6 +1,6 @@
 # Where to run the LinkLens pilot
 
-**Proposal for owner review.** Rehearse on an Ubuntu Server ARM64 VM on a development Mac. Keep the existing Pi workloads in place. Decide on an always-on host after measuring the rehearsal. No persistent service, host configuration change or DNS cutover has been approved by this plan.
+**Options for owner review.** The [Option C plan](PI_KVM_PLAN.md) evaluates an always-on KVM guest on the Pi. The Mac VM below is the alternative for a rehearsal without Pi maintenance. Keep existing Pi workloads in place. Neither plan approves a persistent service, host configuration change or DNS cutover.
 
 ## What the measurements support
 
@@ -12,12 +12,12 @@ The [Pi 5 benchmark](ARM64_FEASIBILITY.md) loaded the repository's full bundle a
 |---|---|---|
 | Ubuntu VM on the Mac, containers inside the VM | Reproducible setup, testing isolation, rehearsing upgrades and outage drills without changing the Pi | Laptop sleep stops the guest. Use synthetic queries and keep it out of the household DNS path. |
 | Separate Compose project on the Pi | Low overhead and continuous service with no extra hardware | Shares kernel, storage and memory pressure with existing services. Require enforceable resource limits. A host reboot affects every workload. |
-| ARM64 VM on the Pi using KVM and QEMU | A separate guest kernel, fixed guest RAM and independent guest updates on an always-on host | Consumes scarce RAM for a second OS. The hypervisor process, storage and network still depend on the same Pi. Verify guest boot, storage limits and failure recovery before adoption. |
+| [Option C · ARM64 VM on the Pi using KVM and QEMU](PI_KVM_PLAN.md) | A separate guest kernel, fixed guest RAM and independent guest updates on an always-on host | Consumes scarce RAM for a second OS. The hypervisor process, storage and network still depend on the same Pi. Verify guest boot, storage limits and failure recovery before adoption. |
 | Separate always-on host | Independent maintenance, physical resource isolation and continuous availability | Extra hardware, patching and backups. Consider only if uptime or resource measurements justify it. |
 
 [Containers share a kernel](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/). A VM adds a guest OS and its own kernel. Both can be used together. The VM sets the machine boundary and Docker packages a repeatable application. [Multipass](https://documentation.ubuntu.com/multipass/latest/explanation/driver/) is one option for a Mac. On Linux, the [KVM API](https://docs.kernel.org/virt/kvm/api.html) provides the virtualization interface and [QEMU](https://www.qemu.org/docs/master/system/target-arm.html) can provide virtual ARM hardware. A successful KVM version check alone does not demonstrate a working guest.
 
-## Stage 1 · Rehearse entirely inside a disposable VM
+## Stage 1 · Rehearse inside a disposable VM on the Mac
 
 1. Reuse a suitable lab guest if available and isolated. Otherwise propose a new ARM64 Ubuntu LTS guest with **2 vCPUs, 4 GiB RAM and 24 GiB disk** as starting values. Record the image release and provisioning inputs. Use cloud-init to reproduce the guest, inject secrets separately and verify recovery by rebuilding from scratch.
 2. Start with private guest networking and no public port forwarding. Keep the existing application, database, tunnel, host resolver, router, DHCP and WireGuard settings unchanged. Never join existing Compose networks, mount the Docker socket in a service or give the scorer credentials for DNS administration.
