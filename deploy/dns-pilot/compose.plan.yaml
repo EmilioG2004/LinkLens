@@ -1,0 +1,32 @@
+# Planning artifact only. No auto-start, published ports or route off the container.
+# First verify enforceable memory limits and an approved maintenance plan.
+name: linklens-dns-pilot
+services:
+  resolver:
+    image: "pihole/pihole@${PIHOLE_DIGEST:?Supply an approved ARM64 image digest}"
+    platform: linux/arm64
+    network_mode: none
+    restart: "no"
+    cpus: 0.50
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    environment:
+      WEBPASSWORD_FILE: pihole_webpasswd
+      FTLCONF_dns_listeningMode: LOCAL
+      FTLCONF_dhcp_active: "false"
+      FTLCONF_database_maxDBdays: "1"
+    secrets:
+      - pihole_webpasswd
+    volumes:
+      - resolver_state:/etc/pihole
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"
+secrets:
+  pihole_webpasswd:
+    file: "${PIHOLE_SECRET_FILE:?Supply a private file outside the repository}"
+volumes:
+  resolver_state: {}

@@ -2,7 +2,7 @@
 
 [Issue #21](https://github.com/EmilioG2004/LinkLens/issues/21) · [Pilot decision record](decisions/0001-edge-mail-pilot.md) · [Threat model](THREAT_MODEL.md)
 
-**Offline evidence only.** The experiment used generated records. It never connected to a resolver, opened WireGuard or sent a DNS request. The installed version, permissions, privacy configuration and live behavior remain unverified.
+**Synthetic evidence and a host check.** The offline probe below uses generated records. A later authorized host inspection found no running Pi-hole service, Pi-hole container or DNS listener on the intended Pi. No query history was accessed. Installed settings, permissions, VPN client visibility and independent LAN coverage remain unverified. See the [deployment options and rollback plan](DEPLOYMENT_PLAN.md).
 
 ## Approved order for the home test
 

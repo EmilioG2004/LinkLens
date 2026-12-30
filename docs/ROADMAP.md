@@ -90,7 +90,8 @@ For the serialization check, compare `new URL(u).href === new URL(u + "/").href`
 
 - [x] Record the [approved direction](decisions/0001-edge-mail-pilot.md) and write the [one-page threat model](THREAT_MODEL.md) with data boundaries and failure tests.
 - [x] Establish a [native ARM64 baseline](ARM64_FEASIBILITY.md) for the bundled model and reject a silent fallback.
-- [ ] Repeat on Linux ARM64 and the Pi. Measure idle and loaded memory, CPU, DNS p95 and failures against the same workload. The [current bootstrap](../src/services/bootstrap.py) imports neural training code even for a classical model. Try isolating the classical runtime if packaging or contention is a problem.
+- [x] Verify the [Linux ARM64 runtime on the Pi](../results/pi_arm64_feasibility.json) and compare the score with the frozen reference.
+- [ ] Review the [VM and Pi deployment options](DEPLOYMENT_PLAN.md). Measure idle and loaded memory, CPU, DNS p95 and failures against the same workload before choosing a shared host.
 - [x] Compare [synthetic SQLite and API inputs](PIHOLE_FEASIBILITY.md) for consent, duplicate counts, visibility lag and restart behavior.
 - [ ] Identify the installed [Pi-hole API](https://docs.pi-hole.net/api/) and verify access with controlled test queries. Consider a read-only view of the [query database](https://docs.pi-hole.net/database/query-database/) if it provides a narrower boundary. Record the actual write interval and any client masking. Use test fixtures until collection is approved.
 - [x] Check [one synthetic message layout per provider](MAIL_FEASIBILITY.md) with no destination requests.

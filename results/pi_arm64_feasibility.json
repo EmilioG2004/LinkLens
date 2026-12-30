@@ -1,0 +1,55 @@
+{
+  "platform": {
+    "system": "Linux",
+    "release": "6.18.34+rpt-rpi-2712",
+    "machine": "aarch64",
+    "python": "3.13.5",
+    "packages": {
+      "joblib": "1.6.0",
+      "numpy": "2.5.4",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "tldextract": "5.4.0",
+      "torch": "2.15.0+cpu"
+    }
+  },
+  "bundle": {
+    "manifest_sha256": "f0a03fdf1531877cdb8d07ac672713139a6f2daee648f06c503606ff7901c816",
+    "model": "character_tfidf_logistic_regression",
+    "artifact_sha256": "19e93394f28da2cfed3788d198c06f991dde1bd13caf1903ee5551249600ec1a",
+    "threshold": 0.20433318120617883,
+    "reference_score": 0.2618133345276455,
+    "observed_score": 0.2618133345276455,
+    "absolute_tolerance": 1e-7
+  },
+  "peak_rss_mib_before_loading": 398.52,
+  "peak_rss_mib_after_scoring": 414.11,
+  "warm_validation_and_scoring": {
+    "requests": 600,
+    "reserved_urls": 6,
+    "p50_ms": 0.727286,
+    "p95_ms": 0.997718,
+    "process_cpu_ms": 459.916,
+    "wall_ms": 462.616,
+    "mean_cpu_cores": 0.994
+  },
+  "dns_comparison": null,
+  "experiment": {
+    "platform": "Raspberry Pi 5",
+    "source_commit": "924c503519ffcd5aa82c80f668ed7ef6f746f69a",
+    "os": "Debian 13",
+    "network": "isolated during inference",
+    "cpu_affinity_cores": 1,
+    "nice": 15,
+    "math_library_threads": 1,
+    "virtual_address_limit_mib": 2560,
+    "host_rebooted": false
+  },
+  "root_comparison": {
+    "bare_score": 0.021275862729090763,
+    "slash_score": 0.2618133345276455,
+    "disagreement": true
+  },
+  "dns_comparison_status": "No local Pi-hole resolver available. No paired DNS benchmark."
+}
