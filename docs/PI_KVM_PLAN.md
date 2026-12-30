@@ -1,8 +1,27 @@
 # Option C · A KVM guest on the Raspberry Pi 5
 
-**Proposal for review.** Can one always-on ARM64 guest run the LinkLens scorer and a test resolver without degrading the existing API or PostgreSQL? Start with a disposable guest and zero client traffic. Approve persistent operation and client access separately. No VM has been deployed.
+**[M0.5](https://github.com/EmilioG2004/LinkLens/milestone/3) is in progress.** Can one always-on ARM64 guest run the LinkLens scorer and a test resolver without degrading the existing API or PostgreSQL? The owner selected offline preparation and a supervised maintenance window for the first boot. Client access and persistent operation need separate review. No VM has been deployed.
 
 The Pi returned [KVM API version 12](https://docs.kernel.org/virt/kvm/api.html) during the earlier host check. That confirms access to the kernel interface. We still need to boot a guest and verify hardware acceleration. The [native benchmark](ARM64_FEASIBILITY.md) supplies the comparison point. It measured 0.998 ms p95 across 600 warm requests and 414.11 MiB peak process RSS with the full model bundle. There was no local resolver for a paired DNS test.
+
+## Current evidence · 2026-12-30
+
+The [read-only snapshot](../results/pi_kvm_preflight.json) returned **blocked**. Both the API and PostgreSQL reported healthy with zero restarts. A third container was running with the same cumulative restart count of four at both checks. This baseline uses container state only. Database-backed read latency and sustained host pressure remain unknown.
+
+| Check | Observation | Implication |
+|---|---|---|
+| KVM | API 12 accessible as a non-root caller | Repeat as the dedicated account once it exists. |
+| Host capacity | 7,376 MiB available RAM and 100,722 MiB free in the candidate storage filesystem | Passes the initial capacity screen. Storage limits and recovery space still need review. |
+| Activity | 50.15 °C, no current power or thermal flags, no swap activity or I/O wait during a one-second sample | Repeat during normal load before drawing conclusions. |
+| Controllers and packages | CPU available, memory unavailable. The three proposed QEMU packages were unconfirmed by the package check. | Defer guest startup until memory enforcement works and the package transaction is reviewed. |
+| [Offline guest build](../deploy/kvm/README.md) | Signed base verified, 20 GiB overlay checked, seed reproduced and fresh virtual disks compared | Keep generated media local. Guest boot and acceleration still require a live trial. |
+
+### Maintenance and recovery review
+
+1. Check the current backup and restoration procedure for the existing services. Confirm local access with a working console or another way to restore the boot media independently of the VPN. Agree on downtime and the stop conditions below. Recheck normal service health and restart counts.
+2. Verify the active boot file and kernel version locally. The running kernel included `cgroup_disable=memory` while the inspected boot file had neither an explicit disable nor an enable. [Raspberry Pi firmware can modify the command line](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-the-kernel-command-line). Keep the original file and recovery instructions available off the Pi.
+3. **Proposed change for the window only.** On a supported [Raspberry Pi kernel](https://github.com/raspberrypi/linux/issues/6980), review appending `cgroup_enable=memory` to the active single-line command line. Preserve every other setting. Reboot with local recovery available. Check the effective memory controller and verify the existing workloads before installing anything. If the system fails to return or health regresses, restore the saved boot file locally and recheck after reboot.
+4. If memory control remains unavailable, stop and review the host choice. Otherwise review package additions, removals and restarts before installation. Verify effective CPU and memory limits for the dedicated service before admitting any guest workload. Require a separate approved application probe before the contention test.
 
 ## Proposed layout
 
@@ -31,6 +50,8 @@ Use **one guest** initially to keep the OS overhead low and test contention dire
 ## Work sequence
 
 Estimates cover **12–18 hands-on hours** in addition to M1 service implementation. They exclude maintenance scheduling, a 24-hour observation period and obtaining an independent LAN test client.
+
+The [host review](https://github.com/EmilioG2004/LinkLens/issues/31) and [offline build](https://github.com/EmilioG2004/LinkLens/issues/32) can proceed independently. Both precede the [boot proof](https://github.com/EmilioG2004/LinkLens/issues/33), [offline service trial](https://github.com/EmilioG2004/LinkLens/issues/34), [contention and recovery test](https://github.com/EmilioG2004/LinkLens/issues/35) and [limited client pilot](https://github.com/EmilioG2004/LinkLens/issues/36).
 
 | Phase | Work | Exit condition |
 |---|---|---|

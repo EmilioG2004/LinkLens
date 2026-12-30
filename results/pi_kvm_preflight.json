@@ -1,0 +1,61 @@
+{
+  "observed_utc": "2026-12-30T23:13:28Z",
+  "guest_running": false,
+  "preflight": {
+    "status": "blocked",
+    "checks": {
+      "linux_arm64": true,
+      "logical_cpus_available": 4,
+      "non_root_caller": true,
+      "kvm_device": true,
+      "kvm_access": true,
+      "kvm_api": 12,
+      "cgroup_v2_cpu": true,
+      "cgroup_v2_memory": false,
+      "ram_available_mib": 7376,
+      "swap_total_mib": 2047,
+      "swap_free_mib": 2047,
+      "disk_free_mib": 100722,
+      "temperature_c": 50.15,
+      "power_or_thermal_warning_now": false,
+      "packages": {
+        "qemu-system-arm": false,
+        "qemu-utils": false,
+        "qemu-efi-aarch64": false
+      },
+      "activity": {
+        "sample_seconds": 1.001,
+        "io_wait_percent": 0,
+        "swap_in_pages_per_second": 0,
+        "swap_out_pages_per_second": 0
+      }
+    },
+    "blockers": [
+      "Review unavailable cgroup v2 memory control before shared use.",
+      "Review missing or unverified Debian QEMU packages before installation."
+    ],
+    "manual_checks": [
+      "Recheck KVM access and API version as the intended unprivileged service account.",
+      "Record application health, restart counts, latency and a database-backed read.",
+      "Review sustained pressure, effective service limits and space for images, logs and backups.",
+      "Verify restoration, alternate access, owner approval and stop conditions."
+    ]
+  },
+  "container_baseline": {
+    "api": {
+      "health": "healthy",
+      "restart_count": 0
+    },
+    "postgresql": {
+      "health": "healthy",
+      "restart_count": 0
+    },
+    "other": {
+      "state": "running",
+      "restart_count": 4
+    }
+  },
+  "application_latency_ms": null,
+  "database_backed_request_verified": false,
+  "sustained_load_tested": false
+}

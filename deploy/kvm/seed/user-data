@@ -1,0 +1,20 @@
+#cloud-config
+# Disposable, offline smoke test. No default user, injected keys or package work.
+users: []
+disable_root: true
+ssh_pwauth: false
+ssh_deletekeys: true
+ssh_genkeytypes: []
+ssh_publish_hostkeys:
+  enabled: false
+package_update: false
+package_upgrade: false
+package_reboot_if_required: false
+runcmd:
+  - |
+    set -eu
+    test "$(uname -m)" = aarch64
+    set -- /sys/class/net/*
+    test "$#" -eq 1
+    test "$1" = /sys/class/net/lo
+    printf 'LINKLENS_SEED_V1_%s_READY\n' ARM64 > /dev/console

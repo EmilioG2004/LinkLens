@@ -1,0 +1,3 @@
+# Isolated NoCloud ISO builder and seed validation tests.
+pycdlib==1.23.0
+PyYAML==6.0.3

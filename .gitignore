@@ -36,6 +36,16 @@ models/checkpoints-full/
 *.log
 exports/
 
+# Keep guest disks, firmware state and local provisioning output off Git.
+/deploy/kvm/build/
+/deploy/kvm/**/*.img
+/deploy/kvm/**/*.qcow2
+/deploy/kvm/**/*.iso
+/deploy/kvm/**/*.fd
+/deploy/kvm/**/*.raw
+/deploy/kvm/**/*.key
+/deploy/kvm/**/*.pem
+
 # Course handouts and the empty nested checkout metadata are kept local.
 LinkLens_Master_Prompt.md
 LinkLens_Course_Requirements.md

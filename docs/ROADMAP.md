@@ -8,9 +8,12 @@ The goal is to help someone decide whether to follow a link and give a network o
 
 Budget **160 hours** for one developer. At 10 hours per week starting January 4, the first Gmail demo lands in early February, the combined pilot begins March 8, and the portfolio release lands April 25. The dates assume steady availability, access to two personal test accounts, and prompt decisions on data collection. A 20% effort increase moves completion to May 18. These are planning estimates, with no external review or hardware purchase assumed.
 
+**Updated budget with the Pi virtualization trial** is 172–178 hands-on hours. M0.5 adds 12–18 hours and a supervised maintenance window. Its 24-hour observation can overlap other work. The dates below retain the original 160-hour targets. At 10 hours per week, doing every step in sequence adds about 1–2 weeks plus any wait for local access.
+
 | Milestone | Target in 2027 | Effort | Demonstration required to finish |
 |---|---|---:|---|
 | M0 · Feasibility and scope | Jan 10 | 10 h | Score a reserved URL on ARM64, verify the Pi-hole data source and prove the link extraction and data plan are viable. |
+| [M0.5 · Pi virtualization and isolation](https://github.com/EmilioG2004/LinkLens/milestone/3) | Maintenance window pending | 12–18 h | Verify two KVM boots, measure DNS and existing service impact, rehearse rollback and review a limited client trial. |
 | [M1 · Private scoring service](https://github.com/EmilioG2004/LinkLens/milestone/2) | Jan 24 | 20 h | An authenticated batch matches the Python reference. Root disagreements cause abstention. A missing model yields an unavailable status. |
 | M2 · Gmail Web | Feb 7 | 20 h | Open a test message, see the actual destination, check coverage and switch threads without stale results. |
 | M3 · Pi-hole and domain model | Feb 25 | 25 h | Observe LAN and VPN queries, score hostnames separately and restart the collector without interrupting DNS. |
@@ -97,6 +100,12 @@ For the serialization check, compare `new URL(u).href === new URL(u + "/").href`
 - [x] Check [one synthetic message layout per provider](MAIL_FEASIBILITY.md) with no destination requests.
 - [x] Record the [source inventory and evaluation plan](EVALUATION_PLAN.md). [Reserve fresh URL test shards](../data/evaluation_reservation.json) by rule. Independent hostname and message labels are missing.
 - [ ] Review the findings from [#20](https://github.com/EmilioG2004/LinkLens/issues/20), [#21](https://github.com/EmilioG2004/LinkLens/issues/21), [#22](https://github.com/EmilioG2004/LinkLens/issues/22) and [#23](https://github.com/EmilioG2004/LinkLens/issues/23). Record whether to start M1, narrow the scope or pause in [#24](https://github.com/EmilioG2004/LinkLens/issues/24).
+
+### M0.5 · Verify isolation on the Pi
+
+The [KVM pilot plan](PI_KVM_PLAN.md) tracks the [host review](https://github.com/EmilioG2004/LinkLens/issues/31) and [offline build](https://github.com/EmilioG2004/LinkLens/issues/32) in parallel. The [rebuild instructions](../deploy/kvm/README.md) work without access to the Pi. Both issues precede the [supervised boot](https://github.com/EmilioG2004/LinkLens/issues/33). Use the current inference benchmark for the [offline rehearsal](https://github.com/EmilioG2004/LinkLens/issues/34) so M1 service development can proceed separately.
+
+Measure [contention and recovery](https://github.com/EmilioG2004/LinkLens/issues/35) before exposing any client network. The [limited pilot](https://github.com/EmilioG2004/LinkLens/issues/36) needs separate approval and an independent LAN client. Report the evidence to #21, #23 and #24. Keep the household resolver unchanged.
 
 ### M1 · Build the shared service
 
